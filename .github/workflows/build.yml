@@ -12,6 +12,10 @@ jobs:
     env:
       SIGNING_PFX_BASE64: ${{ secrets.SIGNING_PFX_BASE64 }}
       SIGNING_PFX_PASSWORD: ${{ secrets.SIGNING_PFX_PASSWORD }}
+      # 自己嘅 package 身份。唔可以用返原版嘅 55370laplamgor.PRPR 同 PhoneProductId：
+      # 同名但 publisher 唔同嘅 package，Windows 唔俾同時裝；共用 PhoneProductId 會令個 app 開唔到
+      PACKAGE_NAME: AyaseMitsukasa.MoeCatnip
+      PHONE_PRODUCT_ID: 1dd27c74-3e1f-422f-bdfd-ff4274d51710
     steps:
       - uses: actions/checkout@v4
 
@@ -45,6 +49,17 @@ jobs:
           }
           "Using SDK $sdk"
           "version=$sdk" >> $env:GITHUB_OUTPUT
+
+      # 只改 CI 入面嗰份 manifest，repo 入面嗰份保持同 sw1313 一樣
+      - name: Set package identity
+        shell: pwsh
+        run: |
+          $manifest = 'PRPR\Package.appxmanifest'
+          $xml = Get-Content $manifest -Raw
+          $xml = $xml -replace '(<Identity\s+Name=")[^"]*"', ('${1}' + $env:PACKAGE_NAME + '"')
+          $xml = $xml -replace 'PhoneProductId="[^"]*"', ('PhoneProductId="' + $env:PHONE_PRODUCT_ID + '"')
+          Set-Content $manifest $xml -Encoding utf8 -NoNewline
+          Select-String -Path $manifest -Pattern '<Identity|PhoneIdentity'
 
       # 有設定簽名 secret 先做：解出 PFX，再將 manifest 嘅 Publisher 改成同張憑證一樣
       # （只係改 CI 入面嗰份，repo 入面嘅 manifest 唔郁，方便之後 merge sw1313 嘅更新）

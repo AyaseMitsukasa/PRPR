@@ -16,6 +16,7 @@
 
 - 用 GitHub Actions（`.github/workflows/build.yml`，`windows-2022` runner）build，本機冇裝 VS。只 build x64、SideloadOnly。
 - 簽名用 secret `SIGNING_PFX_BASE64` + `SIGNING_PFX_PASSWORD`（張憑證由 `scripts/New-SigningCert.ps1` 整）。CI 會將 manifest 嘅 `Publisher` 改成張憑證嘅 subject，repo 入面嗰份唔好改，方便 merge sw1313 嘅更新。冇 secret 就出 unsigned package，淨係用嚟確認 build 唔 build 到。
+- CI 亦會將 Identity Name 改做 `AyaseMitsukasa.MoeCatnip`，同埋換過 PhoneProductId（喺 workflow 嘅 `env` 度設定）。原因：同名但 publisher 唔同嘅 package 唔可以同時裝（0x80073CF3）；同另一個已安裝嘅 PRPR build 共用 PhoneProductId，會令個 app 撳極都開唔到。
 
 ## 已知要執嘅嘢
 
