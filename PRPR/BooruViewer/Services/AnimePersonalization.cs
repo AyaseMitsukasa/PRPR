@@ -62,7 +62,7 @@ namespace PRPR.BooruViewer.Services
                 {
                     // No need to download more posts data, read next post directly
                     Post post = await GetPostAtAsync(posts, postPointer);
-                    var previewBuffer = await (new Windows.Web.Http.HttpClient()).GetBufferAsync(new Uri(post.PreviewUrl));
+                    var previewBuffer = await (YandeClient.NewHttpClient()).GetBufferAsync(new Uri(post.PreviewUrl));
                     var rects = (await DetechFromBufferAsync(previewBuffer, 5, 55)).Faces;
                     await SaveFacesForTileAsync(rects, previewBuffer, post.Id);
 
@@ -110,7 +110,7 @@ namespace PRPR.BooruViewer.Services
             // Select a post
             var post = posts[pointer];
 
-            var previewBuffer = await (new Windows.Web.Http.HttpClient()).GetBufferAsync(new Uri(post.PreviewUrl));
+            var previewBuffer = await (YandeClient.NewHttpClient()).GetBufferAsync(new Uri(post.PreviewUrl));
             var largeBufferUrl = "";
             int largeWidth = 0;
             int largeHeight = 0;
@@ -159,7 +159,7 @@ namespace PRPR.BooruViewer.Services
 
 
             // Downlaod the image and create a copy ready to crop
-            var largeBuffer = await (new Windows.Web.Http.HttpClient()).GetBufferAsync(new Uri(largeBufferUrl));
+            var largeBuffer = await (YandeClient.NewHttpClient()).GetBufferAsync(new Uri(largeBufferUrl));
             var imageFile = await imageFolder.CreateFileAsync($"{post.Id}.jpg", CreationCollisionOption.ReplaceExisting);
             await FileIO.WriteBufferAsync(imageFile, largeBuffer);
             var jpegFile = await imageFolder.CreateFileAsync($"{post.Id}-original.jpg", CreationCollisionOption.ReplaceExisting);

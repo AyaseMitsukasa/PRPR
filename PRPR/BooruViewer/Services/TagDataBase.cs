@@ -29,7 +29,7 @@ namespace PRPR.BooruViewer.Services
 
         public static async Task DownloadLatestTagDBAsync()
         {
-            Windows.Web.Http.HttpClient httpClient2 = new Windows.Web.Http.HttpClient();
+            Windows.Web.Http.HttpClient httpClient2 = YandeClient.NewHttpClient();
             var json = await httpClient2.GetStringAsync(new Uri($"{YandeClient.HOST}/tag/summary.json"));
             
             

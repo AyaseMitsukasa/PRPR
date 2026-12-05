@@ -163,7 +163,7 @@ namespace PRPR.BooruViewer.Controls
             // Download
             IBuffer proxyResult = null;
 
-            using (HttpClient client = new HttpClient())
+            using (HttpClient client = YandeClient.NewHttpClient())
             {
                 try
                 {

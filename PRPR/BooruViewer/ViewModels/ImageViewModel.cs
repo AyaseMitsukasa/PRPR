@@ -319,7 +319,7 @@ namespace PRPR.BooruViewer.ViewModels
             // Download the image
             if (file != null)
             {
-                var imageBuffer = await (new HttpClient()).GetBufferAsync(new Uri(fileUri));
+                var imageBuffer = await (YandeClient.NewHttpClient()).GetBufferAsync(new Uri(fileUri));
 
                 CachedFileManager.DeferUpdates(file);
                 await FileIO.WriteBufferAsync(file, imageBuffer);
@@ -357,7 +357,7 @@ namespace PRPR.BooruViewer.ViewModels
             }
 
 
-            var hc = new HttpClient();
+            var hc = YandeClient.NewHttpClient();
             var imageBuffer = await hc.GetBufferAsync(new Uri(uriString));
 
             await ClipboardService.CopyImageAsync(imageBuffer);

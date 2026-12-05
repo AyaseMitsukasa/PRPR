@@ -1,0 +1,134 @@
+name: Build (original + minimal fix)
+
+on:
+  push:
+    branches: [original-minimal]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-2022
+    env:
+      SIGNING_PFX_BASE64: ${{ secrets.SIGNING_PFX_BASE64 }}
+      SIGNING_PFX_PASSWORD: ${{ secrets.SIGNING_PFX_PASSWORD }}
+      # 原版 + minimal fix 嘅比較用 build，身份要同 master 嘅 build（AyaseMitsukasa.MoeCatnip）、
+      # 原版 Store 版同 Antigravity 版（AyaseMitsukasa.PRPR）全部唔同，先可以並存
+      PACKAGE_NAME: AyaseMitsukasa.MoeCatnip.Original
+      PHONE_PRODUCT_ID: c3dc6ad2-9679-4d6a-90c3-6aa23b694598
+      # 開始選單顯示嘅名後面加呢句，方便分辨
+      DISPLAY_NAME_SUFFIX: ' (原版)'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: microsoft/setup-msbuild@v2
+
+      - uses: nuget/setup-nuget@v2
+
+      # 列出 runner 上面有咩 SDK 同 C++ toolset，build 唔到嘅時候方便查
+      - name: Show installed build tools
+        shell: pwsh
+        run: |
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $vs = & $vswhere -latest -property installationPath
+          "Visual Studio: $vs"
+          "UAP SDKs:"
+          Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\Platforms\UAP" | ForEach-Object { "  $($_.Name)" }
+          "x64 C++ toolsets:"
+          Get-ChildItem "$vs\MSBuild\Microsoft\VC\*\Platforms\x64\PlatformToolsets" -Directory | ForEach-Object { "  $($_.Name)" }
+
+      # 個 project target 10.0.17763.0；runner 冇呢個 SDK 就改用最新嗰個
+      - name: Pick Windows SDK
+        id: sdk
+        shell: pwsh
+        run: |
+          $root = "${env:ProgramFiles(x86)}\Windows Kits\10\Platforms\UAP"
+          $wanted = '10.0.17763.0'
+          if (Test-Path "$root\$wanted") {
+            $sdk = $wanted
+          } else {
+            $sdk = (Get-ChildItem $root -Directory | Sort-Object { [version]$_.Name } | Select-Object -Last 1).Name
+          }
+          "Using SDK $sdk"
+          "version=$sdk" >> $env:GITHUB_OUTPUT
+
+      # 只改 CI 入面嗰份 manifest，repo 入面嗰份保持同 sw1313 一樣
+      - name: Set package identity
+        shell: pwsh
+        run: |
+          $manifest = 'PRPR\Package.appxmanifest'
+          $xml = Get-Content $manifest -Raw
+          $xml = $xml -replace '(<Identity\s+Name=")[^"]*"', ('${1}' + $env:PACKAGE_NAME + '"')
+          $xml = $xml -replace 'PhoneProductId="[^"]*"', ('PhoneProductId="' + $env:PHONE_PRODUCT_ID + '"')
+          Set-Content $manifest $xml -Encoding utf8 -NoNewline
+          Select-String -Path $manifest -Pattern '<Identity|PhoneIdentity'
+          foreach ($resw in Get-ChildItem 'PRPR\Strings\*\Resources.resw') {
+            $text = Get-Content $resw.FullName -Raw -Encoding utf8
+            $text = $text -replace '(<data name="AppDisplayName"[^>]*>\s*<value>)([^<]*)(</value>)', ('${1}${2}' + $env:DISPLAY_NAME_SUFFIX + '${3}')
+            Set-Content $resw.FullName $text -Encoding utf8 -NoNewline
+            Select-String -Path $resw.FullName -Pattern 'AppDisplayName' -Context 0,1
+          }
+
+      # 有設定簽名 secret 先做：解出 PFX，再將 manifest 嘅 Publisher 改成同張憑證一樣
+      # （只係改 CI 入面嗰份，repo 入面嘅 manifest 唔郁，方便之後 merge sw1313 嘅更新）
+      - name: Prepare signing certificate
+        id: sign
+        shell: pwsh
+        run: |
+          if ([string]::IsNullOrEmpty($env:SIGNING_PFX_BASE64)) {
+            "No signing secret: building an unsigned package."
+            "enabled=false" >> $env:GITHUB_OUTPUT
+            exit 0
+          }
+          $pfx = Join-Path $env:RUNNER_TEMP 'signing.pfx'
+          [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:SIGNING_PFX_BASE64))
+          $cert = New-Object System.Security.Cryptography.X509Certificates.X509Certificate2($pfx, $env:SIGNING_PFX_PASSWORD)
+          $manifest = 'PRPR\Package.appxmanifest'
+          $xml = Get-Content $manifest -Raw
+          $xml = $xml -replace 'Publisher="[^"]*"', ('Publisher="' + $cert.Subject + '"')
+          Set-Content $manifest $xml -Encoding utf8 -NoNewline
+          "Signing as $($cert.Subject)"
+          "enabled=true" >> $env:GITHUB_OUTPUT
+          "pfx=$pfx" >> $env:GITHUB_OUTPUT
+
+      - name: Restore NuGet packages
+        run: nuget restore PRPR.sln
+
+      - name: Build x64 package
+        shell: pwsh
+        run: |
+          $sdk = '${{ steps.sdk.outputs.version }}'
+          $msbuildArgs = @(
+            'PRPR.sln', '/restore', '/m', '/v:minimal',
+            '/p:Configuration=Release',
+            '/p:Platform=x64',
+            '/p:AppxBundle=Always',
+            '/p:AppxBundlePlatforms=x64',
+            '/p:UapAppxPackageBuildMode=SideloadOnly',
+            '/p:GenerateTestArtifacts=true',
+            "/p:AppxPackageDir=$PWD\AppPackages\",
+            "/p:TargetPlatformVersion=$sdk",
+            "/p:WindowsTargetPlatformVersion=$sdk"
+          )
+          if ('${{ steps.sign.outputs.enabled }}' -eq 'true') {
+            $msbuildArgs += '/p:AppxPackageSigningEnabled=true'
+            $msbuildArgs += "/p:PackageCertificateKeyFile=${{ steps.sign.outputs.pfx }}"
+            $msbuildArgs += "/p:PackageCertificatePassword=$env:SIGNING_PFX_PASSWORD"
+            # 原版 csproj 寫死咗 Store 憑證嘅 thumbprint，要清走
+            $msbuildArgs += '/p:PackageCertificateThumbprint='
+          } else {
+            $msbuildArgs += '/p:AppxPackageSigningEnabled=false'
+          }
+          msbuild @msbuildArgs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Remove signing certificate
+        if: always()
+        shell: pwsh
+        run: Remove-Item (Join-Path $env:RUNNER_TEMP 'signing.pfx') -ErrorAction SilentlyContinue
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PRPR-original-x64-${{ github.sha }}
+          path: AppPackages/
+          if-no-files-found: error

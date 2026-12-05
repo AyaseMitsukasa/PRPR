@@ -17,6 +17,21 @@ namespace PRPR.BooruViewer.Services
 {
     public class YandeClient
     {
+        // yande.re returns 404 for requests without a User-Agent
+        public const string USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) PRPR/1.0 Safari/537.36";
+
+        public static HttpClient NewHttpClient()
+        {
+            return NewHttpClient(new HttpBaseProtocolFilter());
+        }
+
+        public static HttpClient NewHttpClient(IHttpFilter filter)
+        {
+            var client = new HttpClient(filter);
+            client.DefaultRequestHeaders.Add("User-Agent", USER_AGENT);
+            return client;
+        }
+
         public static string PASSWORD_HASH_SALT
         {
             get
@@ -63,6 +78,7 @@ namespace PRPR.BooruViewer.Services
                 // Log out
                 HttpWebRequest logoutRequest = WebRequest.CreateHttp($"{YandeClient.HOST}/user/logout");
                 logoutRequest.CookieContainer = new CookieContainer();
+                logoutRequest.Headers["User-Agent"] = USER_AGENT;
                 using (HttpWebResponse logResponse = (HttpWebResponse)(await logoutRequest.GetResponseAsync()))
                 {
                     using (Stream stream = logResponse.GetResponseStream())
@@ -83,7 +99,7 @@ namespace PRPR.BooruViewer.Services
                 filter.CacheControl.WriteBehavior = HttpCacheWriteBehavior.NoCache;
                 filter.CacheControl.ReadBehavior = HttpCacheReadBehavior.MostRecent;
                 filter.AllowUI = false;
-                var hc = new HttpClient(filter);
+                var hc = NewHttpClient(filter);
                 var str = await hc.GetStringAsync(new Uri($"{YandeClient.HOST}/user/login"));
 
                 
@@ -107,7 +123,7 @@ namespace PRPR.BooruViewer.Services
             try
             {
                 Uri uri = new Uri($"{YandeClient.HOST}/post/vote.xml?login={userName}&password_hash={passwordHash}&id={postId}");
-                using (var httpClient = new HttpClient())
+                using (var httpClient = NewHttpClient())
                 {
                     var response = await httpClient.PostAsync(uri, new HttpStringContent(""));
 
@@ -127,6 +143,7 @@ namespace PRPR.BooruViewer.Services
             loginRequest.Method = "POST";
             loginRequest.ContentType = "application/x-www-form-urlencoded";
             loginRequest.Headers["Accept-Encoding"] = "gzip, deflate";
+            loginRequest.Headers["User-Agent"] = USER_AGENT;
 
 
             using (HttpWebResponse logResponse = (HttpWebResponse)(await loginRequest.GetResponseAsync()))
@@ -172,7 +189,7 @@ namespace PRPR.BooruViewer.Services
                 string requestBody = $"authenticity_token={token}&url=&user%5Bname%5D={userName}&user%5Bpassword%5D={password}&commit=Login";
                 
                 
-                var httpClient = new HttpClient(new HttpBaseProtocolFilter());
+                var httpClient = NewHttpClient(new HttpBaseProtocolFilter());
                 var message = new HttpRequestMessage(new HttpMethod("POST"), new Uri($"{YandeClient.HOST}/user/authenticate"))
                 {
                     Content = new HttpStringContent(requestBody)

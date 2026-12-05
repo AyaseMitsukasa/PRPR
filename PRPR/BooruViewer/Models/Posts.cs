@@ -80,7 +80,7 @@ namespace PRPR.BooruViewer.Models
 
         public static async Task<Posts> DownloadPostsAsync(int page, string uri)
         {
-            using (HttpClient httpClient = new HttpClient())
+            using (HttpClient httpClient = PRPR.BooruViewer.Services.YandeClient.NewHttpClient())
             {
                 var xml = await httpClient.GetStringAsync(new Uri($"{uri}&page={page}&limit={limit}"));
                 var p = Posts.ReadFromXml(xml);
