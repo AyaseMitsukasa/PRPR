@@ -33,3 +33,6 @@ packages/
 *.msix
 *.appxbundle
 *.msixbundle
+
+# Sideload signing certificate (scripts/New-SigningCert.ps1)
+signing/
