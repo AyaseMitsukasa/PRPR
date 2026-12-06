@@ -15,8 +15,6 @@ namespace PRPR.BooruViewer.Models
     [XmlType("post")]
     public class Post : IJustifiedWrapPanelItem
     {
-        private const int MaxThumbnailSampleFileSize = 450 * 1024;
-
         /*
 <post id="431721" tags="ass breasts cameltoe christmas nipples no_bra pantsu string_panties tenzeru thighhighs topless" created_at="1517064967" updated_at="1517064969" 
 creator_id="25882" approver_id="" author="Mr_GT" change="2277917" source="https://i.pximg.net/img-original/img/2017/12/29/07/19/48/66514457_p1.jpg" score="46" 
@@ -218,19 +216,24 @@ frames_pending_string="" frames_string="" is_note_locked="false" last_noted_at="
             }
         }
 
+        // The list always shows the sample (the 300px preview is too blurry);
+        // ThumbnailLoader decodes it at the size the cell needs
         [XmlIgnore]
         public string BrowseThumbnailUrl
         {
             get
             {
-                if (!string.IsNullOrEmpty(SampleUrl) &&
-                    SampleFileSize > 0 &&
-                    SampleFileSize <= MaxThumbnailSampleFileSize)
-                {
-                    return SampleUrl;
-                }
+                return string.IsNullOrEmpty(SampleUrl) ? PreviewUrl : SampleUrl;
+            }
+        }
 
-                return PreviewUrl;
+        // Pixel height of BrowseThumbnailUrl, 0 when unknown
+        [XmlIgnore]
+        public int BrowseThumbnailPixelHeight
+        {
+            get
+            {
+                return string.IsNullOrEmpty(SampleUrl) ? 0 : SampleHeight;
             }
         }
 

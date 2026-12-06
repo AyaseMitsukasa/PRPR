@@ -391,7 +391,7 @@
                                         <DataTemplate x:DataType="m:Post">
                                             <Grid BorderThickness="0" VerticalAlignment="Stretch" HorizontalAlignment="Stretch">
                                                 <Border x:Name="Image" VerticalAlignment="Stretch" HorizontalAlignment="Stretch" BorderThickness="1" BorderBrush="{ThemeResource SystemControlBackgroundBaseLowBrush}">
-                                                    <Image x:Name="PreviewImage" Stretch="UniformToFill" Source="{Binding BrowseThumbnailUrl}" ImageOpened="Image_ImageOpened" HorizontalAlignment="Center" />
+                                                    <Image x:Name="PreviewImage" Stretch="UniformToFill" controls:ThumbnailLoader.Post="{Binding}" ImageOpened="Image_ImageOpened" HorizontalAlignment="Center" />
                                                 </Border>
                                             </Grid>
                                         </DataTemplate>
@@ -516,7 +516,7 @@
                                         <DataTemplate x:DataType="m:Post">
                                             <Grid BorderThickness="0" VerticalAlignment="Stretch" HorizontalAlignment="Stretch">
                                                 <Border x:Name="Image" VerticalAlignment="Stretch" HorizontalAlignment="Stretch" BorderThickness="1" BorderBrush="{ThemeResource SystemControlBackgroundBaseLowBrush}">
-                                                    <Image x:Name="PreviewImage" Stretch="UniformToFill" Source="{Binding BrowseThumbnailUrl}" ImageOpened="Image_ImageOpened" HorizontalAlignment="Center" />
+                                                    <Image x:Name="PreviewImage" Stretch="UniformToFill" controls:ThumbnailLoader.Post="{Binding}" ImageOpened="Image_ImageOpened" HorizontalAlignment="Center" />
                                                 </Border>
                                             </Grid>
                                         </DataTemplate>
