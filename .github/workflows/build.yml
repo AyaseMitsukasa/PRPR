@@ -58,6 +58,8 @@ jobs:
           $xml = Get-Content $manifest -Raw
           $xml = $xml -replace '(<Identity\s+Name=")[^"]*"', ('${1}' + $env:PACKAGE_NAME + '"')
           $xml = $xml -replace 'PhoneProductId="[^"]*"', ('PhoneProductId="' + $env:PHONE_PRODUCT_ID + '"')
+          # 每次 build 嘅版本號都要唔同，先可以直接裝喺舊版上面：最後一位換成 run number
+          $xml = $xml -replace '(<Identity\b[^>]*\bVersion="\d+\.\d+\.\d+\.)\d+"', ('${1}' + $env:GITHUB_RUN_NUMBER + '"')
           Set-Content $manifest $xml -Encoding utf8 -NoNewline
           Select-String -Path $manifest -Pattern '<Identity|PhoneIdentity'
 
