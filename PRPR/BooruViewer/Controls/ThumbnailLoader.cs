@@ -1,6 +1,9 @@
 using PRPR.BooruViewer.Models;
 using System;
+using System.Collections.Generic;
 using Windows.Graphics.Display;
+using Windows.Storage;
+using Windows.UI.Core;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
 using Windows.UI.Xaml.Media.Imaging;
@@ -13,6 +16,7 @@ namespace PRPR.BooruViewer.Controls
     /// be decoded again every time the list comes back into view.
     /// Usage: &lt;Image controls:ThumbnailLoader.Post="{Binding}" Stretch="UniformToFill"/&gt;
     /// inside a container that stretches to the cell (the Image's parent decides the size).
+    /// Whatever goes wrong, the thumbnail is still shown: it falls back to a full-size decode.
     /// </summary>
     public static class ThumbnailLoader
     {
@@ -29,9 +33,9 @@ namespace PRPR.BooruViewer.Controls
         public static readonly DependencyProperty PostProperty =
             DependencyProperty.RegisterAttached("Post", typeof(Post), typeof(ThumbnailLoader), new PropertyMetadata(null, OnPostChanged));
 
-        // Set once the Image listens to its parent's size
-        private static readonly DependencyProperty IsHookedProperty =
-            DependencyProperty.RegisterAttached("IsHooked", typeof(bool), typeof(ThumbnailLoader), new PropertyMetadata(false));
+        // The parent element whose SizeChanged this Image listens to
+        private static readonly DependencyProperty HookedParentProperty =
+            DependencyProperty.RegisterAttached("HookedParent", typeof(FrameworkElement), typeof(ThumbnailLoader), new PropertyMetadata(null));
 
         private static void OnPostChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
         {
@@ -40,19 +44,61 @@ namespace PRPR.BooruViewer.Controls
                 return;
             }
 
-            // A recycled container gets a new post: never show the previous post's picture
-            image.Source = null;
-
-            if (!(bool)image.GetValue(IsHookedProperty) && image.Parent is FrameworkElement parent)
+            try
             {
-                image.SetValue(IsHookedProperty, true);
-                parent.SizeChanged += (s, args) => Apply(image);
+                // A recycled container gets a new post: never show the previous post's picture
+                image.Source = null;
+                image.Loaded -= Image_Loaded;
+                image.Loaded += Image_Loaded;
+                Hook(image);
+                Apply(image, allowRetry: true);
             }
-
-            Apply(image);
+            catch (Exception ex)
+            {
+                Log("OnPostChanged failed: " + ex);
+                ShowFullSize(image);
+            }
         }
 
-        private static void Apply(Image image)
+        private static void Image_Loaded(object sender, RoutedEventArgs e)
+        {
+            var image = (Image)sender;
+            try
+            {
+                Hook(image);
+                if (image.Source == null)
+                {
+                    Apply(image, allowRetry: true);
+                }
+            }
+            catch (Exception ex)
+            {
+                Log("Loaded failed: " + ex);
+                ShowFullSize(image);
+            }
+        }
+
+        private static void Hook(Image image)
+        {
+            if (image.Parent is FrameworkElement parent && image.GetValue(HookedParentProperty) != parent)
+            {
+                image.SetValue(HookedParentProperty, parent);
+                parent.SizeChanged += (s, args) =>
+                {
+                    try
+                    {
+                        Apply(image, allowRetry: false);
+                    }
+                    catch (Exception ex)
+                    {
+                        Log("SizeChanged failed: " + ex);
+                        ShowFullSize(image);
+                    }
+                };
+            }
+        }
+
+        private static void Apply(Image image, bool allowRetry)
         {
             var post = GetPost(image);
             var url = post?.BrowseThumbnailUrl;
@@ -62,9 +108,34 @@ namespace PRPR.BooruViewer.Controls
                 return;
             }
 
-            if (!(image.Parent is FrameworkElement parent) || parent.ActualWidth <= 0 || parent.ActualHeight <= 0)
+            var parent = image.Parent as FrameworkElement;
+            if (parent == null || parent.ActualWidth <= 0 || parent.ActualHeight <= 0)
             {
-                // Not laid out yet: the parent's SizeChanged calls back
+                if (allowRetry)
+                {
+                    // Not laid out yet: try again once layout has run
+                    var ignored = image.Dispatcher.RunAsync(CoreDispatcherPriority.Low, () =>
+                    {
+                        try
+                        {
+                            if (GetPost(image) == post && image.Source == null)
+                            {
+                                Apply(image, allowRetry: false);
+                            }
+                        }
+                        catch (Exception ex)
+                        {
+                            Log("Retry failed: " + ex);
+                            ShowFullSize(image);
+                        }
+                    });
+                }
+                else if (image.Source == null)
+                {
+                    Log($"No cell size (parent={(parent == null ? "null" : parent.GetType().Name)}, " +
+                        $"{parent?.ActualWidth ?? 0}x{parent?.ActualHeight ?? 0}): full-size decode");
+                    ShowFullSize(image);
+                }
                 return;
             }
 
@@ -73,17 +144,32 @@ namespace PRPR.BooruViewer.Controls
             // Keep the current bitmap unless the cell got clearly bigger or much smaller
             if (image.Source is BitmapImage current &&
                 current.UriSource != null && current.UriSource.OriginalString == url &&
-                current.DecodePixelHeight >= height * 0.9 && current.DecodePixelHeight <= height * 1.6)
+                (current.DecodePixelHeight == 0 ||
+                 (current.DecodePixelHeight >= height * 0.9 && current.DecodePixelHeight <= height * 1.6)))
             {
                 return;
             }
 
+            Log($"Decode {height}px for cell {parent.ActualWidth:0}x{parent.ActualHeight:0} (sample {post.SampleWidth}x{post.SampleHeight})");
             image.Source = new BitmapImage
             {
                 DecodePixelType = DecodePixelType.Physical,
                 DecodePixelHeight = height,
                 UriSource = new Uri(url)
             };
+        }
+
+        private static void ShowFullSize(Image image)
+        {
+            try
+            {
+                var url = GetPost(image)?.BrowseThumbnailUrl;
+                image.Source = string.IsNullOrEmpty(url) ? null : new BitmapImage(new Uri(url));
+            }
+            catch (Exception ex)
+            {
+                Log("ShowFullSize failed: " + ex);
+            }
         }
 
         // Physical pixel height the picture is drawn at with Stretch="UniformToFill"
@@ -101,6 +187,46 @@ namespace PRPR.BooruViewer.Controls
             }
 
             return Math.Max(1, height);
+        }
+
+        // Diagnostics: the first lines go to LocalState\thumbnail.log (temporary, for testing)
+        private const int MaxLogLines = 60;
+        private static readonly List<string> PendingLog = new List<string>();
+        private static int _loggedLines;
+        private static bool _writing;
+
+        private static async void Log(string message)
+        {
+            if (_loggedLines >= MaxLogLines)
+            {
+                return;
+            }
+            _loggedLines++;
+            PendingLog.Add($"{DateTime.Now:HH:mm:ss.fff} {message}");
+            if (_writing)
+            {
+                return;
+            }
+
+            _writing = true;
+            try
+            {
+                var file = await ApplicationData.Current.LocalFolder.CreateFileAsync("thumbnail.log", CreationCollisionOption.OpenIfExists);
+                while (PendingLog.Count > 0)
+                {
+                    var lines = PendingLog.ToArray();
+                    PendingLog.Clear();
+                    await FileIO.AppendLinesAsync(file, lines);
+                }
+            }
+            catch
+            {
+                // Logging must never break the list
+            }
+            finally
+            {
+                _writing = false;
+            }
         }
     }
 }
