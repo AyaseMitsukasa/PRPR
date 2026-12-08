@@ -189,7 +189,7 @@ namespace PRPR.BooruViewer.Controls
                 // A JPEG decodes much faster at exactly 1/2, 1/4 or 1/8 of its size (the decoder
                 // skips detail instead of decoding everything and scaling down). Use the smallest
                 // of those that is at most MaxUpscale smaller than what the cell needs.
-                for (var divisor = 8; divisor >= 2; divisor /= 2)
+                for (var divisor = 8; divisor >= 2 && !PRPR.Common.Diagnostics.ExactThumbnailDecode; divisor /= 2)
                 {
                     var reduced = (fileHeight + divisor - 1) / divisor;
                     if (reduced * MaxUpscale >= height)

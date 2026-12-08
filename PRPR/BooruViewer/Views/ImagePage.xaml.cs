@@ -140,6 +140,10 @@ namespace PRPR.BooruViewer.Views
                 {
                     if (this.ImagesViewModel.Posts !=  ImagePage.PostDataStack.Peek() as ObservableCollection<Post>)
                     {
+                        if (PRPR.Common.Diagnostics.LeakFix)
+                        {
+                            this.ImagesViewModel?.Detach();
+                        }
                         this.ImagesViewModel = new ImagesViewModel(ImagePage.PostDataStack.Peek() as ObservableCollection<Post>);
                     }
                 }
@@ -147,6 +151,10 @@ namespace PRPR.BooruViewer.Views
                 {
                     if (e.NavigationParameter != null)
                     {
+                        if (PRPR.Common.Diagnostics.LeakFix)
+                        {
+                            this.ImagesViewModel?.Detach();
+                        }
                         this.ImagesViewModel = new ImagesViewModel(Post.FromXml(e.NavigationParameter as string));
                     }
                 }

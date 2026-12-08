@@ -321,6 +321,7 @@ namespace PRPR
 
             // Ensure the current window is active
             Window.Current.Activate();
+            PRPR.Common.Diagnostics.StartFrameTimer();
 
             AppSettings.Current.ScreenHeight = DisplayInformation.GetForCurrentView().ScreenHeightInRawPixels;
             AppSettings.Current.ScreenWidth = DisplayInformation.GetForCurrentView().ScreenWidthInRawPixels;

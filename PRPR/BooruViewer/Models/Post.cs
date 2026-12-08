@@ -223,7 +223,7 @@ frames_pending_string="" frames_string="" is_note_locked="false" last_noted_at="
         {
             get
             {
-                return string.IsNullOrEmpty(SampleUrl) ? PreviewUrl : SampleUrl;
+                return string.IsNullOrEmpty(SampleUrl) || PRPR.Common.Diagnostics.PreviewThumbnails ? PreviewUrl : SampleUrl;
             }
         }
 
@@ -233,7 +233,11 @@ frames_pending_string="" frames_string="" is_note_locked="false" last_noted_at="
         {
             get
             {
-                return string.IsNullOrEmpty(SampleUrl) ? 0 : SampleHeight;
+                if (string.IsNullOrEmpty(SampleUrl) || PRPR.Common.Diagnostics.PreviewThumbnails)
+                {
+                    return ActualPreviewHeight;
+                }
+                return SampleHeight;
             }
         }
 

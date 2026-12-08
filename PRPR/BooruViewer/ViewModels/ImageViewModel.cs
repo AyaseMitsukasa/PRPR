@@ -63,6 +63,18 @@ namespace PRPR.BooruViewer.ViewModels
             _posts.CollectionChanged += _posts_CollectionChanged;
         }
 
+        /// <summary>
+        /// Stop following the post list. Call it when this view model is replaced, or the list
+        /// keeps it alive and keeps adding an ImageViewModel to it for every post loaded.
+        /// </summary>
+        public void Detach()
+        {
+            if (_posts != null)
+            {
+                _posts.CollectionChanged -= _posts_CollectionChanged;
+            }
+        }
+
         private void _posts_CollectionChanged(object sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
         {
             if (e.Action == NotifyCollectionChangedAction.Add)
