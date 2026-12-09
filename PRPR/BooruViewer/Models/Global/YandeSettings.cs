@@ -149,6 +149,7 @@ namespace PRPR.BooruViewer.Models.Global
                     }
 
                     _searchPostFilter.PropertyChanged += SearchPostFilter_PropertyChanged;
+                    _searchPostFilter.ClearOldDefaultBlacklist();
                 }
 
                 return _searchPostFilter;
@@ -201,6 +202,7 @@ namespace PRPR.BooruViewer.Models.Global
                     }
 
                     _wallpaperPostFilter.PropertyChanged += WallpaperPostFilter_PropertyChanged;
+                    _wallpaperPostFilter.ClearOldDefaultBlacklist();
                 }
 
                 return _wallpaperPostFilter;
@@ -253,6 +255,7 @@ namespace PRPR.BooruViewer.Models.Global
                     }
 
                     _lockscreenPostFilter.PropertyChanged += LockscreenPostFilter_PropertyChanged;
+                    _lockscreenPostFilter.ClearOldDefaultBlacklist();
                 }
 
                 return _lockscreenPostFilter;
@@ -307,6 +310,7 @@ namespace PRPR.BooruViewer.Models.Global
                     }
 
                     _tilePostFilter.PropertyChanged += TilePostFilter_PropertyChanged;
+                    _tilePostFilter.ClearOldDefaultBlacklist();
                 }
 
                 return _tilePostFilter;

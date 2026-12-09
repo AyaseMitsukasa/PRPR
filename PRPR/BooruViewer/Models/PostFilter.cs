@@ -201,7 +201,19 @@ namespace PRPR.BooruViewer.Models
         }
 
         // 标签黑名单
-        private string _tagBlacklist = String.Join(" ", new List<string> { "bikini", "buruma", "ass", "pantsu", "bra", "torn_clothes", "no_pan" });
+        private string _tagBlacklist = "";
+
+        // Upstream filled the blacklist with these tags without telling the user. A blacklist
+        // still holding exactly them was never edited, so it is emptied once.
+        private const string OldDefaultBlacklist = "bikini buruma ass pantsu bra torn_clothes no_pan";
+
+        public void ClearOldDefaultBlacklist()
+        {
+            if (TagBlacklist == OldDefaultBlacklist)
+            {
+                TagBlacklist = "";
+            }
+        }
 
         public string TagBlacklist
         {
@@ -231,7 +243,7 @@ namespace PRPR.BooruViewer.Models
             var a = IsFilterAllowHidden;
             var b = IsFilterAllowHeld;
 
-            var tbl = TagBlacklist.Split(' ').ToList();
+            var tbl = (TagBlacklist ?? "").Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries).ToList();
 
             // 判断是否需要应用评级过滤
             bool isRatingFilterActive = s || q || e;
