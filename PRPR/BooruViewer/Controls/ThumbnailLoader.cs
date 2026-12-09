@@ -45,6 +45,14 @@ namespace PRPR.BooruViewer.Controls
                 return;
             }
 
+            if (PRPR.Common.Diagnostics.ThumbnailLoaderOff)
+            {
+                // As upstream: hand the URL to the Image, no decode size, no queue
+                var url = (e.NewValue as Post)?.BrowseThumbnailUrl;
+                image.Source = string.IsNullOrEmpty(url) ? null : new BitmapImage(new Uri(url));
+                return;
+            }
+
             try
             {
                 // A recycled container gets a new post: never show the previous post's picture

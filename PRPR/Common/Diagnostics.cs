@@ -17,7 +17,8 @@ namespace PRPR.Common
     /// Temporary switches for comparing list performance in one build. They are read once at
     /// startup from LocalState\diag.txt, one "key=value" per line; a missing file or key means
     /// the default (the normal behaviour of the app).
-    ///   thumb=sample|preview      which file the list thumbnails use (default sample)
+    ///   thumb=sample|preview|original  which file the list thumbnails use; original = the sample up to 450 KB, else the preview, as upstream (default sample)
+    ///   loader=on|off             decode list thumbnails at the cell size, or hand the URL to the Image as upstream did, with no load limit (default on)
     ///   loadlimit=N               at most N list thumbnails loading at once, 0 = no limit (default 4)
     ///   leakfix=on|off            detach the old image page view model from the post list (default on)
     ///   frametimer=on|off         log frame times and memory to LocalState\frames.log (default off)
@@ -55,7 +56,9 @@ namespace PRPR.Common
             return _switches.TryGetValue(key, out var value) ? value : defaultValue;
         }
 
-        public static bool PreviewThumbnails => Get("thumb", "sample") == "preview";
+        public static string ThumbnailSource => Get("thumb", "sample");
+
+        public static bool ThumbnailLoaderOff => Get("loader", "on") == "off";
 
         public static int ThumbnailLoadLimit => int.TryParse(Get("loadlimit", "4"), out var limit) && limit >= 0 ? limit : 4;
 
@@ -94,7 +97,7 @@ namespace PRPR.Common
 
             if (_logFrames)
             {
-                PendingLines.Add($"# {DateTime.Now:yyyy-MM-dd HH:mm:ss} thumb={Get("thumb", "sample")} loadlimit={ThumbnailLoadLimit} leakfix={Get("leakfix", "on")}");
+                PendingLines.Add($"# {DateTime.Now:yyyy-MM-dd HH:mm:ss} thumb={ThumbnailSource} loader={Get("loader", "on")} loadlimit={ThumbnailLoadLimit} leakfix={Get("leakfix", "on")}");
             }
             if (showOverlay)
             {

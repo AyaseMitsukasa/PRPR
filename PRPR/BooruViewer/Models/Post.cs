@@ -223,7 +223,7 @@ frames_pending_string="" frames_string="" is_note_locked="false" last_noted_at="
         {
             get
             {
-                return string.IsNullOrEmpty(SampleUrl) || PRPR.Common.Diagnostics.PreviewThumbnails ? PreviewUrl : SampleUrl;
+                return UsesSampleThumbnail ? SampleUrl : PreviewUrl;
             }
         }
 
@@ -233,11 +233,29 @@ frames_pending_string="" frames_string="" is_note_locked="false" last_noted_at="
         {
             get
             {
-                if (string.IsNullOrEmpty(SampleUrl) || PRPR.Common.Diagnostics.PreviewThumbnails)
+                return UsesSampleThumbnail ? SampleHeight : ActualPreviewHeight;
+            }
+        }
+
+        // diag.txt thumb=sample (default): always the sample; thumb=preview: always the preview;
+        // thumb=original: the sample only up to 450 KB, as upstream did
+        private bool UsesSampleThumbnail
+        {
+            get
+            {
+                if (string.IsNullOrEmpty(SampleUrl))
                 {
-                    return ActualPreviewHeight;
+                    return false;
                 }
-                return SampleHeight;
+                switch (PRPR.Common.Diagnostics.ThumbnailSource)
+                {
+                    case "preview":
+                        return false;
+                    case "original":
+                        return SampleFileSize > 0 && SampleFileSize <= 450 * 1024;
+                    default:
+                        return true;
+                }
             }
         }
 
