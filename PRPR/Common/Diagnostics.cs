@@ -23,6 +23,7 @@ namespace PRPR.Common
     ///   leakfix=on|off            detach the old image page view model from the post list (default on)
     ///   frametimer=on|off         log frame times and memory to LocalState\frames.log (default off)
     ///   fps=on|off                show frames per second, slow frames, worst frame and memory in the corner (default on)
+    ///   syscounter=on|off         XAML's own frame rate counter in the top left, with the compositor thread (default on)
     /// </summary>
     public static class Diagnostics
     {
@@ -88,6 +89,20 @@ namespace PRPR.Common
         /// </summary>
         public static void StartFrameTimer()
         {
+            if (Get("syscounter", "on") != "off")
+            {
+                try
+                {
+                    // XAML's own counter, top left: it also shows the compositor thread, which runs
+                    // scroll animations and which the UI-thread timer below cannot see
+                    Application.Current.DebugSettings.EnableFrameRateCounter = true;
+                }
+                catch
+                {
+                    // Diagnostics must never break the app
+                }
+            }
+
             _logFrames = Get("frametimer", "off") == "on";
             var showOverlay = Get("fps", "on") != "off";
             if ((!_logFrames && !showOverlay) || Clock.IsRunning)
