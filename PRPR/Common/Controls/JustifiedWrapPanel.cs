@@ -453,6 +453,19 @@ namespace PRPR.Common.Controls
                 layoutWidth = 0;
             }
 
+            // The items may have arrived while this panel had no width or no ScrollViewer yet
+            // (another pivot tab was showing). Nothing would realize them until the user scrolled
+            // or searched again, so the list stayed empty: realize the visible ones now.
+            if (Containers.Count == 0 && layoutWidth > 0 && ParentScrollViewer != null &&
+                ItemsSource is IList pending && pending.Count > 0)
+            {
+                var viewportHeight = ParentScrollViewer.ViewportHeight > 0 ? ParentScrollViewer.ViewportHeight : Window.Current.Bounds.Height;
+                if (UpdateActiveRange(ParentScrollViewer.VerticalOffset, viewportHeight, layoutWidth, true))
+                {
+                    RevirtualizeAll();
+                }
+            }
+
             var rows = GetLayoutRows(layoutWidth);
             foreach (var row in rows)
             {
