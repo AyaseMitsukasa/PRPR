@@ -20,8 +20,8 @@ namespace PRPR.BooruViewer.Models
 
         // 评级过滤相关的字段和属性
         private bool _isFilterSafe = true;
-        private bool _isFilterQuestionable = false;
-        private bool _isFilterExplicit = false;
+        private bool _isFilterQuestionable = true;
+        private bool _isFilterExplicit = true;
 
         public bool IsFilterSafe
         {
@@ -68,8 +68,8 @@ namespace PRPR.BooruViewer.Models
         // 方向相关的字段和属性
         private bool _isFilterHorizontal = true;
         private bool _isFilterVertical = true;
-        private bool _isFilterAllowHidden = false;
-        private bool _isFilterAllowHeld = false;
+        private bool _isFilterAllowHidden = true;
+        private bool _isFilterAllowHeld = true;
 
         public bool IsFilterHorizontal
         {

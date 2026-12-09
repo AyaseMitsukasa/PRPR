@@ -19,7 +19,7 @@ namespace PRPR.Common
     /// the default (the normal behaviour of the app).
     ///   thumb=sample|preview|original  which file the list thumbnails use; original = the sample up to 450 KB, else the preview, as upstream (default sample)
     ///   loader=on|off             decode list thumbnails at the cell size, or hand the URL to the Image as upstream did, with no load limit (default on)
-    ///   loadlimit=N               at most N list thumbnails loading at once, 0 = no limit (default 4)
+    ///   loadlimit=N               at most N list thumbnails loading at once, 0 = no limit (default 0: the limit starved the list on a slow connection)
     ///   leakfix=on|off            detach the old image page view model from the post list (default on)
     ///   frametimer=on|off         log frame times and memory to LocalState\frames.log (default off)
     ///   fps=on|off                show frames per second, slow frames, worst frame and memory in the corner (default on)
@@ -60,7 +60,7 @@ namespace PRPR.Common
 
         public static bool ThumbnailLoaderOff => Get("loader", "on") == "off";
 
-        public static int ThumbnailLoadLimit => int.TryParse(Get("loadlimit", "4"), out var limit) && limit >= 0 ? limit : 4;
+        public static int ThumbnailLoadLimit => int.TryParse(Get("loadlimit", "0"), out var limit) && limit >= 0 ? limit : 0;
 
         public static bool LeakFix => Get("leakfix", "on") != "off";
 
