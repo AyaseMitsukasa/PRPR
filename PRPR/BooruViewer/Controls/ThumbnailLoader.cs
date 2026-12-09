@@ -297,26 +297,10 @@ namespace PRPR.BooruViewer.Controls
             {
                 // Never decode bigger than the file itself
                 height = Math.Min(height, fileHeight);
-
-                // A JPEG decodes much faster at exactly 1/2, 1/4 or 1/8 of its size (the decoder
-                // skips detail instead of decoding everything and scaling down). Use the smallest
-                // of those that is at most MaxUpscale smaller than what the cell needs.
-                for (var divisor = 8; divisor >= 2 && !PRPR.Common.Diagnostics.ExactThumbnailDecode; divisor /= 2)
-                {
-                    var reduced = (fileHeight + divisor - 1) / divisor;
-                    if (reduced * MaxUpscale >= height)
-                    {
-                        height = reduced;
-                        break;
-                    }
-                }
             }
 
             return Math.Max(1, height);
         }
-
-        // How much a reduced decode may be stretched to fill its cell
-        private const double MaxUpscale = 1.25;
 
         // Diagnostics: the first lines go to LocalState\thumbnail.log (temporary, for testing)
         private const int MaxLogLines = 60;

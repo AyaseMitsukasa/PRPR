@@ -5,6 +5,10 @@ using System.IO;
 using System.Threading.Tasks;
 using Windows.Storage;
 using Windows.System;
+using Windows.UI;
+using Windows.UI.Xaml;
+using Windows.UI.Xaml.Controls;
+using Windows.UI.Xaml.Controls.Primitives;
 using Windows.UI.Xaml.Media;
 
 namespace PRPR.Common
@@ -14,10 +18,10 @@ namespace PRPR.Common
     /// startup from LocalState\diag.txt, one "key=value" per line; a missing file or key means
     /// the default (the normal behaviour of the app).
     ///   thumb=sample|preview      which file the list thumbnails use (default sample)
-    ///   decode=half|exact         decode at 1/2, 1/4, 1/8 of the sample when close enough, or at the exact cell size (default half)
     ///   loadlimit=N               at most N list thumbnails loading at once, 0 = no limit (default 4)
     ///   leakfix=on|off            detach the old image page view model from the post list (default on)
     ///   frametimer=on|off         log frame times and memory to LocalState\frames.log (default off)
+    ///   fps=on|off                show frames per second, slow frames, worst frame and memory in the corner (default on)
     /// </summary>
     public static class Diagnostics
     {
@@ -53,8 +57,6 @@ namespace PRPR.Common
 
         public static bool PreviewThumbnails => Get("thumb", "sample") == "preview";
 
-        public static bool ExactThumbnailDecode => Get("decode", "half") == "exact";
-
         public static int ThumbnailLoadLimit => int.TryParse(Get("loadlimit", "4"), out var limit) && limit >= 0 ? limit : 4;
 
         public static bool LeakFix => Get("leakfix", "on") != "off";
@@ -72,19 +74,40 @@ namespace PRPR.Common
         private static double _worstMs;
         private static readonly List<string> PendingLines = new List<string>();
         private static bool _writing;
+        private static bool _logFrames;
+        private static Popup _overlay;
+        private static TextBlock _overlayText;
 
         /// <summary>
         /// When frametimer=on, logs one line per second to LocalState\frames.log:
-        /// "HH:mm:ss.fff frames slow worst_ms memory_mb"
+        /// "HH:mm:ss.fff frames slow worst_ms memory_mb".
+        /// When fps=on, shows the same numbers in the bottom left corner of the window.
         /// </summary>
         public static void StartFrameTimer()
         {
-            if (Get("frametimer", "off") != "on" || Clock.IsRunning)
+            _logFrames = Get("frametimer", "off") == "on";
+            var showOverlay = Get("fps", "on") != "off";
+            if ((!_logFrames && !showOverlay) || Clock.IsRunning)
             {
                 return;
             }
 
-            PendingLines.Add($"# {DateTime.Now:yyyy-MM-dd HH:mm:ss} thumb={Get("thumb", "sample")} decode={Get("decode", "half")} loadlimit={ThumbnailLoadLimit} leakfix={Get("leakfix", "on")}");
+            if (_logFrames)
+            {
+                PendingLines.Add($"# {DateTime.Now:yyyy-MM-dd HH:mm:ss} thumb={Get("thumb", "sample")} loadlimit={ThumbnailLoadLimit} leakfix={Get("leakfix", "on")}");
+            }
+            if (showOverlay)
+            {
+                try
+                {
+                    ShowOverlay();
+                }
+                catch
+                {
+                    // Diagnostics must never break the app
+                    _overlay = null;
+                }
+            }
             Clock.Start();
             CompositionTarget.Rendering += CompositionTarget_Rendering;
         }
@@ -107,12 +130,59 @@ namespace PRPR.Common
             if (now - _secondStartMs >= 1000)
             {
                 var memoryMb = MemoryManager.AppMemoryUsage / (1024 * 1024);
-                PendingLines.Add($"{DateTime.Now:HH:mm:ss.fff} {_frames} {_slowFrames} {_worstMs:0} {memoryMb}");
+                if (_logFrames)
+                {
+                    PendingLines.Add($"{DateTime.Now:HH:mm:ss.fff} {_frames} {_slowFrames} {_worstMs:0} {memoryMb}");
+                    Flush();
+                }
+                UpdateOverlay(memoryMb);
                 _secondStartMs = now;
                 _frames = 0;
                 _slowFrames = 0;
                 _worstMs = 0;
-                Flush();
+            }
+        }
+
+        private static void ShowOverlay()
+        {
+            _overlayText = new TextBlock
+            {
+                FontFamily = new FontFamily("Consolas"),
+                FontSize = 13,
+                Foreground = new SolidColorBrush(Colors.White),
+                IsHitTestVisible = false
+            };
+            _overlay = new Popup
+            {
+                IsHitTestVisible = false,
+                HorizontalOffset = 8,
+                Child = new Border
+                {
+                    Background = new SolidColorBrush(Color.FromArgb(0xC0, 0, 0, 0)),
+                    Padding = new Thickness(6, 3, 6, 3),
+                    IsHitTestVisible = false,
+                    Child = _overlayText
+                }
+            };
+            UpdateOverlay(0);
+            _overlay.IsOpen = true;
+        }
+
+        private static void UpdateOverlay(ulong memoryMb)
+        {
+            if (_overlay == null)
+            {
+                return;
+            }
+            try
+            {
+                // slow = frames over 34 ms in the last second; worst = the longest frame
+                _overlayText.Text = $"{_frames} fps   slow {_slowFrames}   worst {_worstMs:0} ms   {memoryMb} MB";
+                _overlay.VerticalOffset = Math.Max(0, Window.Current.Bounds.Height - 32);
+            }
+            catch
+            {
+                // Diagnostics must never break the app
             }
         }
 
