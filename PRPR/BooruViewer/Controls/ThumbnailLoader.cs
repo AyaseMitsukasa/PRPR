@@ -1,6 +1,7 @@
 using PRPR.BooruViewer.Models;
 using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using Windows.Graphics.Display;
 using Windows.Storage;
 using Windows.UI.Core;
@@ -151,13 +152,124 @@ namespace PRPR.BooruViewer.Controls
             }
 
             Log($"Decode {height}px for cell {parent.ActualWidth:0}x{parent.ActualHeight:0} (sample {post.SampleWidth}x{post.SampleHeight})");
-            image.Source = new BitmapImage
+            StartLoad(image, post, url, height);
+        }
+
+        private static BitmapImage CreateBitmap(string url, int height)
+        {
+            return new BitmapImage
             {
                 DecodePixelType = DecodePixelType.Physical,
                 DecodePixelHeight = height,
                 UriSource = new Uri(url)
             };
         }
+
+        #region Load queue
+
+        // A whole screen of thumbnails arriving in the same moment makes the list stutter, so at
+        // most ThumbnailLoadLimit of them load at once; the rest wait their turn, top to bottom.
+        private sealed class PendingLoad
+        {
+            public Image Image;
+            public Post Post;
+            public string Url;
+            public int Height;
+        }
+
+        private static readonly LinkedList<PendingLoad> Waiting = new LinkedList<PendingLoad>();
+        private static int _loading;
+
+        // A slot is given back after this long even if the image never reports opened or failed
+        private static readonly TimeSpan SlotTimeout = TimeSpan.FromSeconds(4);
+
+        private static void StartLoad(Image image, Post post, string url, int height)
+        {
+            var limit = PRPR.Common.Diagnostics.ThumbnailLoadLimit;
+            if (limit == 0)
+            {
+                image.Source = CreateBitmap(url, height);
+                return;
+            }
+
+            // Only the newest request of each Image counts (a recycled container gets a new post)
+            for (var node = Waiting.First; node != null; node = node.Next)
+            {
+                if (node.Value.Image == image)
+                {
+                    Waiting.Remove(node);
+                    break;
+                }
+            }
+
+            var request = new PendingLoad { Image = image, Post = post, Url = url, Height = height };
+            if (_loading < limit)
+            {
+                Begin(request);
+            }
+            else
+            {
+                Waiting.AddLast(request);
+            }
+        }
+
+        private static void Begin(PendingLoad request)
+        {
+            _loading++;
+            var bitmap = CreateBitmap(request.Url, request.Height);
+            var finished = false;
+            Action finish = null;
+            RoutedEventHandler opened = (s, e) => finish();
+            ExceptionRoutedEventHandler failed = (s, e) => finish();
+            finish = () =>
+            {
+                if (finished)
+                {
+                    return;
+                }
+                finished = true;
+                bitmap.ImageOpened -= opened;
+                bitmap.ImageFailed -= failed;
+                _loading--;
+                StartWaiting();
+            };
+            bitmap.ImageOpened += opened;
+            bitmap.ImageFailed += failed;
+
+            try
+            {
+                request.Image.Source = bitmap;
+            }
+            finally
+            {
+                var ignored = Task.Delay(SlotTimeout).ContinueWith(t => finish(), TaskScheduler.FromCurrentSynchronizationContext());
+            }
+        }
+
+        private static void StartWaiting()
+        {
+            var limit = PRPR.Common.Diagnostics.ThumbnailLoadLimit;
+            while ((limit == 0 || _loading < limit) && Waiting.First != null)
+            {
+                var request = Waiting.First.Value;
+                Waiting.RemoveFirst();
+                try
+                {
+                    // Skip it if the container has been given another post meanwhile
+                    if (GetPost(request.Image) == request.Post)
+                    {
+                        Begin(request);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Log("Queued load failed: " + ex);
+                    ShowFullSize(request.Image);
+                }
+            }
+        }
+
+        #endregion
 
         private static void ShowFullSize(Image image)
         {

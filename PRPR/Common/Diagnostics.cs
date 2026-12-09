@@ -15,6 +15,7 @@ namespace PRPR.Common
     /// the default (the normal behaviour of the app).
     ///   thumb=sample|preview      which file the list thumbnails use (default sample)
     ///   decode=half|exact         decode at 1/2, 1/4, 1/8 of the sample when close enough, or at the exact cell size (default half)
+    ///   loadlimit=N               at most N list thumbnails loading at once, 0 = no limit (default 4)
     ///   leakfix=on|off            detach the old image page view model from the post list (default on)
     ///   frametimer=on|off         log frame times and memory to LocalState\frames.log (default off)
     /// </summary>
@@ -54,6 +55,8 @@ namespace PRPR.Common
 
         public static bool ExactThumbnailDecode => Get("decode", "half") == "exact";
 
+        public static int ThumbnailLoadLimit => int.TryParse(Get("loadlimit", "4"), out var limit) && limit >= 0 ? limit : 4;
+
         public static bool LeakFix => Get("leakfix", "on") != "off";
 
         #region Frame timer
@@ -81,7 +84,7 @@ namespace PRPR.Common
                 return;
             }
 
-            PendingLines.Add($"# {DateTime.Now:yyyy-MM-dd HH:mm:ss} thumb={Get("thumb", "sample")} decode={Get("decode", "half")} leakfix={Get("leakfix", "on")}");
+            PendingLines.Add($"# {DateTime.Now:yyyy-MM-dd HH:mm:ss} thumb={Get("thumb", "sample")} decode={Get("decode", "half")} loadlimit={ThumbnailLoadLimit} leakfix={Get("leakfix", "on")}");
             Clock.Start();
             CompositionTarget.Rendering += CompositionTarget_Rendering;
         }
