@@ -101,8 +101,20 @@ namespace PRPR.Common.Controls
 
         public DependencyObject ContainerFromItem(object item)
         {
-            return Containers.FirstOrDefault(o => o.Content == item);
+            return item != null && ContainerByItem.TryGetValue(item, out var container) ? container : null;
         }
+
+        // Compares items by reference, as the old Content == item lookup did
+        sealed class ReferenceComparer : IEqualityComparer<object>
+        {
+            public new bool Equals(object x, object y) => ReferenceEquals(x, y);
+
+            public int GetHashCode(object obj) => System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(obj);
+        }
+
+        // The container of each realized item: looking it up used to walk every container, once
+        // per item on every measure, which got slower the longer the list grew
+        readonly Dictionary<object, ContentControl> ContainerByItem = new Dictionary<object, ContentControl>(new ReferenceComparer());
 
 
         //int IndexFromContainer(DependencyObject container)
@@ -140,10 +152,11 @@ namespace PRPR.Common.Controls
                     }
                 }
 
+                var wanted = new HashSet<object>(itemsToRealize, new ReferenceComparer());
                 var containersToRelease = new List<ContentControl>();
                 foreach (var container in Containers)
                 {
-                    if (itemsToRealize.Contains(container.Content))
+                    if (container.Content != null && wanted.Contains(container.Content))
                     {
                         itemsToRealize.Remove(container.Content);
                     }
@@ -164,7 +177,7 @@ namespace PRPR.Common.Controls
                 }
                 foreach (var container in containersToRelease)
                 {
-                    RecycleItem(container.Content);
+                    RecycleContainer(container);
                 }
                 realizedCount = itemsToRealize.Count;
                 recycledCount = containersToRelease.Count;
@@ -179,16 +192,17 @@ namespace PRPR.Common.Controls
             InvalidateMeasure();
         }
 
-        void RecycleItem(object item)
+        void RecycleContainer(ContentControl container)
         {
-            var container = ContainerFromItem(item);
-            if (container != null)
+            var item = container.Content;
+            if (item != null && ContainerByItem.TryGetValue(item, out var mapped) && mapped == container)
             {
-                ClearContainerForItem(container, item);
-                Containers.Remove(container as ContentControl);
-                Children.Remove(container as ContentControl);
-                RecycledContainers.Add(container as ContentControl);
+                ContainerByItem.Remove(item);
             }
+            ClearContainerForItem(container, item);
+            Containers.Remove(container);
+            Children.Remove(container);
+            RecycledContainers.Add(container);
         }
 
         void RealizeItem(object item)
@@ -228,6 +242,7 @@ namespace PRPR.Common.Controls
 
             PrepareContainerForItem(container, item);
             Containers.Add(container);
+            ContainerByItem[item] = container;
             
             Children.Add(container);
         }
@@ -235,6 +250,7 @@ namespace PRPR.Common.Controls
         void RecycleAll()
         {
             this.Children.Clear();
+            ContainerByItem.Clear();
             FirstActive = -1;
             LastActive = -1;
             while (Containers.Count != 0)

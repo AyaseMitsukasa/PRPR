@@ -478,10 +478,15 @@ namespace PRPR.Common.Controls
                 }
             }
 
+            // Only the realized rows have containers to measure; walking every row of a long list
+            // on each measure made scrolling slower the further the list had been loaded
             var rows = GetLayoutRows(layoutWidth);
             foreach (var row in rows)
             {
-                MeasureRow(row);
+                if (row.EndIndex >= FirstActive && row.StartIndex <= LastActive)
+                {
+                    MeasureRow(row);
+                }
             }
 
             var totalHeight = rows.Count == 0 ? 0 : rows.Last().Top + rows.Last().Height;
