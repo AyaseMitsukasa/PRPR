@@ -203,7 +203,7 @@ namespace PRPR.BooruViewer.Views
                                         panel.ContainerFromIndex(index) is ContentControl container)
                                     {
                                         var root = (FrameworkElement)container.ContentTemplateRoot;
-                                        var image = (UIElement)root.FindName("PreviewImage");
+                                        var image = ThumbnailLoader.GetAnimationElement((UIElement)root.FindName("PreviewImage"));
                                         animation.TryStart(image);
                                     }
                                 }
@@ -464,7 +464,7 @@ namespace PRPR.BooruViewer.Views
             if (container != null)
             {
                 var root = (container as ContentControl).ContentTemplateRoot;
-                var image = (UIElement)(root as FrameworkElement).FindName("PreviewImage");
+                var image = ThumbnailLoader.GetAnimationElement((UIElement)(root as FrameworkElement).FindName("PreviewImage"));
 
                 // Pre-fall creator has different image loading order
                 // unable to share same connected animation code without breaking the UI

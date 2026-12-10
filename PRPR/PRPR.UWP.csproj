@@ -180,6 +180,7 @@
     <Compile Include="BooruViewer\Controls\ImageCropper.xaml.cs">
       <DependentUpon>ImageCropper.xaml</DependentUpon>
     </Compile>
+    <Compile Include="BooruViewer\Controls\ThumbnailBrush.cs" />
     <Compile Include="BooruViewer\Controls\ThumbnailLoader.cs" />
     <Compile Include="BooruViewer\Views\SettingLockscreenPage.xaml.cs">
       <DependentUpon>SettingLockscreenPage.xaml</DependentUpon>
