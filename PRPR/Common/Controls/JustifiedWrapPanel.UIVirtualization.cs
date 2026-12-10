@@ -153,6 +153,11 @@ namespace PRPR.Common.Controls
                 }
 
                 var wanted = new HashSet<object>(itemsToRealize, new ReferenceComparer());
+                var kept = new HashSet<object>(new ReferenceComparer());
+                for (int i = Math.Max(0, Math.Min(FirstKeep, FirstActive)); i <= Math.Max(LastKeep, LastActive) && i < items.Count; i++)
+                {
+                    kept.Add(items[i]);
+                }
                 var containersToRelease = new List<ContentControl>();
                 foreach (var container in Containers)
                 {
@@ -160,7 +165,7 @@ namespace PRPR.Common.Controls
                     {
                         itemsToRealize.Remove(container.Content);
                     }
-                    else
+                    else if (container.Content == null || !kept.Contains(container.Content))
                     {
                         containersToRelease.Add(container);
                     }
@@ -181,10 +186,24 @@ namespace PRPR.Common.Controls
                 }
                 realizedCount = itemsToRealize.Count;
                 recycledCount = containersToRelease.Count;
+
+                // The rows to measure and arrange: every item that now has a container
+                FirstRealized = LastRealized = -1;
+                for (int i = Math.Max(0, Math.Min(FirstKeep, FirstActive)); i <= Math.Max(LastKeep, LastActive) && i < items.Count; i++)
+                {
+                    if (ContainerByItem.ContainsKey(items[i]))
+                    {
+                        if (FirstRealized < 0)
+                        {
+                            FirstRealized = i;
+                        }
+                        LastRealized = i;
+                    }
+                }
             }
             if (watch != null)
             {
-                PRPR.Common.Diagnostics.Event($"revirt {watch.Elapsed.TotalMilliseconds:0.0}ms realized={realizedCount} recycled={recycledCount} containers={Containers.Count} range={FirstActive}-{LastActive} items={(ItemsSource as IList)?.Count ?? 0}");
+                PRPR.Common.Diagnostics.Event($"revirt {watch.Elapsed.TotalMilliseconds:0.0}ms realized={realizedCount} recycled={recycledCount} containers={Containers.Count} range={FirstActive}-{LastActive} keep={FirstKeep}-{LastKeep} laidout={FirstRealized}-{LastRealized} items={(ItemsSource as IList)?.Count ?? 0}");
             }
 
             // Although the Children set (containers) may bot be added/removed in this method,
@@ -253,6 +272,10 @@ namespace PRPR.Common.Controls
             ContainerByItem.Clear();
             FirstActive = -1;
             LastActive = -1;
+            FirstKeep = -1;
+            LastKeep = -1;
+            FirstRealized = -1;
+            LastRealized = -1;
             while (Containers.Count != 0)
             {
                 var container = Containers.First();

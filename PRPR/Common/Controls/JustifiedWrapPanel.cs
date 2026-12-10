@@ -392,6 +392,16 @@ namespace PRPR.Common.Controls
         private int FirstActive = -1;
         private int LastActive = -1;
 
+        // Containers are realized for FirstActive..LastActive but only recycled once they are
+        // outside FirstKeep..LastKeep, one more screen each way: scrolling up and down no longer
+        // recycles a row and realizes it again (decoding its pictures again) a moment later
+        private int FirstKeep = -1;
+        private int LastKeep = -1;
+
+        // The items that have containers, as of the last realize pass: the rows to lay out
+        private int FirstRealized = -1;
+        private int LastRealized = -1;
+
         /// <summary>
         /// 
         /// </summary>
@@ -410,10 +420,27 @@ namespace PRPR.Common.Controls
 
             var oldFirst = FirstActive;
             var oldLast = LastActive;
+            var keepTop = activeTop - visibleHeight;
+            var keepBottom = activeBottom + visibleHeight;
 
             var rows = GetLayoutRows(parentWidth);
             if (rows.Count > 0)
             {
+                FirstKeep = rows.First().StartIndex;
+                LastKeep = rows.First().EndIndex;
+                foreach (var row in rows)
+                {
+                    if (row.Top + row.Height < keepTop)
+                    {
+                        FirstKeep = row.EndIndex;
+                    }
+
+                    if (row.Top <= keepBottom)
+                    {
+                        LastKeep = row.EndIndex;
+                    }
+                }
+
                 FirstActive = rows.First().StartIndex;
                 LastActive = rows.First().EndIndex;
 
@@ -433,6 +460,7 @@ namespace PRPR.Common.Controls
             else
             {
                 FirstActive = LastActive = -1;
+                FirstKeep = LastKeep = -1;
             }
 
             return oldFirst != FirstActive || oldLast != LastActive;
@@ -483,7 +511,7 @@ namespace PRPR.Common.Controls
             var rows = GetLayoutRows(layoutWidth);
             foreach (var row in rows)
             {
-                if (row.EndIndex >= FirstActive && row.StartIndex <= LastActive)
+                if (row.EndIndex >= FirstRealized && row.StartIndex <= LastRealized)
                 {
                     MeasureRow(row);
                 }
@@ -495,7 +523,7 @@ namespace PRPR.Common.Controls
 
         protected override Size ArrangeOverride(Size finalSize)
         {
-            foreach (var row in GetLayoutRows(finalSize.Width).Where(o => o.EndIndex >= FirstActive && o.StartIndex <= LastActive))
+            foreach (var row in GetLayoutRows(finalSize.Width).Where(o => o.EndIndex >= FirstRealized && o.StartIndex <= LastRealized))
             {
                 ArrangeRow(row);
             }
