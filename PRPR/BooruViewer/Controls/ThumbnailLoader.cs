@@ -18,8 +18,6 @@ namespace PRPR.BooruViewer.Controls
     /// Usage: &lt;Image controls:ThumbnailLoader.Post="{Binding}" Stretch="UniformToFill"/&gt;
     /// inside a container that stretches to the cell (the Image's parent decides the size).
     /// Whatever goes wrong, the thumbnail is still shown: it falls back to a full-size decode.
-    /// With thumbsurface=on (the default) the picture is painted by a ThumbnailBrush on the
-    /// Image's parent Border instead, so it survives the list page leaving the screen.
     /// </summary>
     public static class ThumbnailLoader
     {
@@ -59,11 +57,6 @@ namespace PRPR.BooruViewer.Controls
             {
                 // A recycled container gets a new post: never show the previous post's picture
                 image.Source = null;
-                if (UsesSurface(image) && e.NewValue == null)
-                {
-                    // The container went back to the recycle pool: free its picture
-                    ((image.Parent as Border)?.Background as ThumbnailBrush)?.Clear();
-                }
                 image.Loaded -= Image_Loaded;
                 image.Loaded += Image_Loaded;
                 Hook(image);
@@ -82,7 +75,7 @@ namespace PRPR.BooruViewer.Controls
             try
             {
                 Hook(image);
-                if (UsesSurface(image) || image.Source == null)
+                if (image.Source == null)
                 {
                     Apply(image, allowRetry: true);
                 }
@@ -114,117 +107,8 @@ namespace PRPR.BooruViewer.Controls
             }
         }
 
-        /// <summary>
-        /// The element a connected animation should fly from or to: the cell's border when the
-        /// thumbnail is painted on it, otherwise the Image itself.
-        /// </summary>
-        public static UIElement GetAnimationElement(UIElement previewImage)
-        {
-            if (previewImage is Image image && (image.Parent as Border)?.Background is ThumbnailBrush)
-            {
-                return (UIElement)image.Parent;
-            }
-            return previewImage;
-        }
-
-        // Paint the thumbnail with a ThumbnailBrush on the Image's parent Border (thumbsurface=on)
-        private static bool UsesSurface(Image image)
-        {
-            return PRPR.Common.Diagnostics.ThumbnailSurface && image.Parent is Border;
-        }
-
-        private static void ApplySurface(Image image, bool allowRetry)
-        {
-            var border = (Border)image.Parent;
-            var brush = border.Background as ThumbnailBrush;
-            if (brush == null)
-            {
-                brush = new ThumbnailBrush();
-                brush.LoadCompleted += (b, status) =>
-                {
-                    if (_loggedSurfaces < 8 || status != Windows.UI.Xaml.Media.LoadedImageSourceLoadStatus.Success)
-                    {
-                        _loggedSurfaces++;
-                        Log($"Surface {status}: asked {b.DecodeSize.Width:0}x{b.DecodeSize.Height:0} DIP, got {b.DecodedPhysicalSize.Width:0}x{b.DecodedPhysicalSize.Height:0} px");
-                    }
-                };
-                border.Background = brush;
-            }
-
-            var post = GetPost(image);
-            var url = post?.BrowseThumbnailUrl;
-            if (string.IsNullOrEmpty(url))
-            {
-                brush.Clear();
-                return;
-            }
-
-            if (border.ActualWidth <= 0 || border.ActualHeight <= 0)
-            {
-                if (brush.Url != url)
-                {
-                    // Never show the previous post's picture meanwhile
-                    brush.Clear();
-                }
-                if (allowRetry)
-                {
-                    var ignored = image.Dispatcher.RunAsync(CoreDispatcherPriority.Low, () =>
-                    {
-                        try
-                        {
-                            if (GetPost(image) == post && brush.Url != url)
-                            {
-                                ApplySurface(image, allowRetry: false);
-                            }
-                        }
-                        catch (Exception ex)
-                        {
-                            Log("Surface retry failed: " + ex);
-                        }
-                    });
-                }
-                else if (brush.Url != url)
-                {
-                    Log("Surface: no cell size, decoding at file size");
-                    brush.Load(url, default(Windows.Foundation.Size));
-                }
-                return;
-            }
-
-            // The size the picture is drawn at with UniformToFill, in DIPs, never above the file
-            var cellWidth = border.ActualWidth;
-            var cellHeight = border.ActualHeight;
-            var aspect = post.Width > 0 && post.Height > 0 ? (double)post.Width / post.Height : cellWidth / cellHeight;
-            var drawnHeight = Math.Max(cellHeight, cellWidth / aspect);
-            var scale = DisplayInformation.GetForCurrentView().RawPixelsPerViewPixel;
-            var fileHeight = post.BrowseThumbnailPixelHeight;
-            if (fileHeight > 0 && drawnHeight * scale > fileHeight)
-            {
-                drawnHeight = fileHeight / scale;
-            }
-            var size = new Windows.Foundation.Size(Math.Ceiling(drawnHeight * aspect), Math.Ceiling(drawnHeight));
-
-            // Keep the current picture unless the cell got clearly bigger or much smaller
-            if (brush.Url == url &&
-                (brush.DecodeSize.Height == 0 ||
-                 (brush.DecodeSize.Height >= size.Height * 0.9 && brush.DecodeSize.Height <= size.Height * 1.6)))
-            {
-                return;
-            }
-
-            brush.Load(url, size);
-        }
-
-        private static int _loggedSurfaces;
-
         private static void Apply(Image image, bool allowRetry)
         {
-            if (UsesSurface(image))
-            {
-                ApplySurface(image, allowRetry);
-                return;
-            }
-
             var post = GetPost(image);
             var url = post?.BrowseThumbnailUrl;
             if (string.IsNullOrEmpty(url))
