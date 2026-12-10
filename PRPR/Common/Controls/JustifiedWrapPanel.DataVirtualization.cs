@@ -48,7 +48,9 @@ namespace PRPR.Common.Controls
 					{
                         try
                         {
+                            PRPR.Common.Diagnostics.Event($"loadmore start {count}");
                             var loadResult = await items.LoadMoreItemsAsync(count);
+                            PRPR.Common.Diagnostics.Event($"loadmore end {loadResult.Count}");
                             if (loadResult.Count == 0)
                             {
                                 break;

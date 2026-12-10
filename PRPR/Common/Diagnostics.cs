@@ -23,6 +23,7 @@ namespace PRPR.Common
     ///   leakfix=on|off            detach the old image page view model from the post list (default on)
     ///   frametimer=on|off         log frame times and memory to LocalState\frames.log (default off)
     ///   fps=on|off                show frames per second, slow frames, worst frame and memory in the corner (default on)
+    ///   eventlog=on|off           log timestamped list events (realize, load more, thumbnails opened, slow UI frames) to LocalState\events.log (default off)
     ///   syscounter=on|off         XAML's own frame rate counter in the top left, with the compositor thread (default on)
     /// </summary>
     public static class Diagnostics
@@ -65,6 +66,72 @@ namespace PRPR.Common
 
         public static bool LeakFix => Get("leakfix", "on") != "off";
 
+        #region Event log
+
+        private static bool? _eventLogOn;
+        private static readonly object EventLock = new object();
+        private static List<string> _eventLines = new List<string>();
+        private static System.Threading.Timer _eventTimer;
+
+        /// <summary>eventlog=on: timestamped events go to LocalState\events.log (for testing only).</summary>
+        public static bool EventLogOn
+        {
+            get
+            {
+                if (_eventLogOn == null)
+                {
+                    _eventLogOn = Get("eventlog", "off") == "on";
+                }
+                return _eventLogOn.Value;
+            }
+        }
+
+        /// <summary>
+        /// Logs "QPC_TICKS message" when eventlog=on. QueryPerformanceCounter ticks are the same for
+        /// every process, so a test script can line these up with its own recording.
+        /// </summary>
+        public static void Event(string message)
+        {
+            if (!EventLogOn)
+            {
+                return;
+            }
+            var line = Stopwatch.GetTimestamp() + " " + message;
+            lock (EventLock)
+            {
+                if (_eventTimer == null)
+                {
+                    _eventLines.Add($"# frequency {Stopwatch.Frequency}");
+                    _eventTimer = new System.Threading.Timer(_ => FlushEvents(), null, 1000, 1000);
+                }
+                _eventLines.Add(line);
+            }
+        }
+
+        private static void FlushEvents()
+        {
+            List<string> lines;
+            lock (EventLock)
+            {
+                if (_eventLines.Count == 0)
+                {
+                    return;
+                }
+                lines = _eventLines;
+                _eventLines = new List<string>();
+            }
+            try
+            {
+                File.AppendAllLines(Path.Combine(ApplicationData.Current.LocalFolder.Path, "events.log"), lines);
+            }
+            catch
+            {
+                // Diagnostics must never break the app
+            }
+        }
+
+        #endregion
+
         #region Frame timer
 
         // A frame counts as slow when the UI thread could not keep up with 30 fps
@@ -105,7 +172,7 @@ namespace PRPR.Common
 
             _logFrames = Get("frametimer", "off") == "on";
             var showOverlay = Get("fps", "on") != "off";
-            if ((!_logFrames && !showOverlay) || Clock.IsRunning)
+            if ((!_logFrames && !showOverlay && !EventLogOn) || Clock.IsRunning)
             {
                 return;
             }
@@ -139,6 +206,10 @@ namespace PRPR.Common
                 if (interval > SlowFrameMs)
                 {
                     _slowFrames++;
+                }
+                if (interval > 20)
+                {
+                    Event($"uiframe {interval:0}");
                 }
                 _worstMs = Math.Max(_worstMs, interval);
             }

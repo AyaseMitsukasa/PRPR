@@ -376,6 +376,7 @@ namespace PRPR.Common.Controls
             var top = e.FinalView.HorizontalOffset;
 
             var scrollViewer = (sender as ScrollViewer);
+            PRPR.Common.Diagnostics.Event($"view {e.NextView.VerticalOffset:0} final {e.FinalView.VerticalOffset:0} inertial={e.IsInertial}");
 
             if (UpdateActiveRange(e.NextView.VerticalOffset, scrollViewer.ViewportHeight, this.DesiredSize.Width - this.Margin.Left - this.Margin.Right, false))
             {
@@ -439,6 +440,17 @@ namespace PRPR.Common.Controls
 
 
         protected override Size MeasureOverride(Size availableSize)
+        {
+            var watch = PRPR.Common.Diagnostics.EventLogOn ? Stopwatch.StartNew() : null;
+            var size = MeasureCore(availableSize);
+            if (watch != null && watch.Elapsed.TotalMilliseconds >= 1)
+            {
+                PRPR.Common.Diagnostics.Event($"measure {watch.Elapsed.TotalMilliseconds:0.0}ms items={(ItemsSource as IList)?.Count ?? 0} containers={Containers.Count}");
+            }
+            return size;
+        }
+
+        private Size MeasureCore(Size availableSize)
         {
             // Update the parent ScrollViewer
             CheckParentUpdate();

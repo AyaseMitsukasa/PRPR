@@ -126,6 +126,9 @@ namespace PRPR.Common.Controls
         /// </summary>
         void RevirtualizeAll()
         {
+            var watch = PRPR.Common.Diagnostics.EventLogOn ? Stopwatch.StartNew() : null;
+            var realizedCount = 0;
+            var recycledCount = 0;
             if (ItemsSource is IList items)
             {
                 var itemsToRealize = new List<object>();
@@ -163,6 +166,12 @@ namespace PRPR.Common.Controls
                 {
                     RecycleItem(container.Content);
                 }
+                realizedCount = itemsToRealize.Count;
+                recycledCount = containersToRelease.Count;
+            }
+            if (watch != null)
+            {
+                PRPR.Common.Diagnostics.Event($"revirt {watch.Elapsed.TotalMilliseconds:0.0}ms realized={realizedCount} recycled={recycledCount} containers={Containers.Count} range={FirstActive}-{LastActive} items={(ItemsSource as IList)?.Count ?? 0}");
             }
 
             // Although the Children set (containers) may bot be added/removed in this method,

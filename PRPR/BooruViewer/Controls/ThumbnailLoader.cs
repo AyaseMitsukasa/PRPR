@@ -165,12 +165,18 @@ namespace PRPR.BooruViewer.Controls
 
         private static BitmapImage CreateBitmap(string url, int height)
         {
-            return new BitmapImage
+            var bitmap = new BitmapImage
             {
                 DecodePixelType = DecodePixelType.Physical,
                 DecodePixelHeight = height,
                 UriSource = new Uri(url)
             };
+            if (PRPR.Common.Diagnostics.EventLogOn)
+            {
+                PRPR.Common.Diagnostics.Event($"thumb start {height}");
+                bitmap.ImageOpened += (s, e) => PRPR.Common.Diagnostics.Event($"thumb opened {height}");
+            }
+            return bitmap;
         }
 
         #region Load queue
