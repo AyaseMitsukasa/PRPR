@@ -29,6 +29,7 @@ namespace PRPR.Common.Controls
             InvalidateLayoutCache();
             if (e.Action == NotifyCollectionChangedAction.Reset)
             {
+                PRPR.Common.Diagnostics.Event($"items reset containers={Containers.Count}");
                 RecycleAll();
 
                 if (ParentScrollViewer != null && ItemsSource is IList items && items.Count > 0)
@@ -108,6 +109,7 @@ namespace PRPR.Common.Controls
 
             if (e.OldValue is IList itemsSource)
             {
+                PRPR.Common.Diagnostics.Event($"items source changed old={itemsSource.Count} new={(e.NewValue as IList)?.Count ?? 0} containers={p.Containers.Count}");
                 p.RecycleAll();
             }
 

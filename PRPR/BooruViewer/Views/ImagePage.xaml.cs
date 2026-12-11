@@ -64,6 +64,7 @@ namespace PRPR.BooruViewer.Views
 
         protected override void OnNavigatedTo(NavigationEventArgs e)
         {
+            PRPR.Common.Diagnostics.Event($"nav image {e.NavigationMode}");
             this.navigationHelper.OnNavigatedTo(e);
         }
 

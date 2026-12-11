@@ -23,7 +23,8 @@ namespace PRPR.Common
     ///   leakfix=on|off            detach the old image page view model from the post list (default on)
     ///   frametimer=on|off         log frame times and memory to LocalState\frames.log (default off)
     ///   fps=on|off                show frames per second, slow frames, worst frame and memory in the corner (default on)
-    ///   eventlog=on|off           log timestamped list events (realize, load more, thumbnails opened, slow UI frames) to LocalState\events.log (default off)
+    ///   eventlog=on|off           log timestamped list events (realize, load more, thumbnails opened, slow UI frames,
+    ///                             page changes, memory each second, F12 marks) to LocalState\events.log (default off)
     ///   syscounter=on|off         XAML's own frame rate counter in the top left, with the compositor thread (default on)
     /// </summary>
     public static class Diagnostics
@@ -193,9 +194,31 @@ namespace PRPR.Common
                     _overlay = null;
                 }
             }
+            if (EventLogOn)
+            {
+                try
+                {
+                    // F12 anywhere in the app: the user marks the moment a stutter is seen
+                    Window.Current.CoreWindow.Dispatcher.AcceleratorKeyActivated += (s, args) =>
+                    {
+                        if (args.VirtualKey == VirtualKey.F12 && args.EventType == Windows.UI.Core.CoreAcceleratorKeyEventType.KeyDown && !args.KeyStatus.WasKeyDown)
+                        {
+                            Event("mark F12");
+                            _markShownUntilMs = Clock.Elapsed.TotalMilliseconds + 2000;
+                            UpdateOverlay(MemoryManager.AppMemoryUsage / (1024 * 1024));
+                        }
+                    };
+                }
+                catch
+                {
+                    // Diagnostics must never break the app
+                }
+            }
             Clock.Start();
             CompositionTarget.Rendering += CompositionTarget_Rendering;
         }
+
+        private static double _markShownUntilMs;
 
         private static void CompositionTarget_Rendering(object sender, object e)
         {
@@ -223,6 +246,10 @@ namespace PRPR.Common
                 {
                     PendingLines.Add($"{DateTime.Now:HH:mm:ss.fff} {_frames} {_slowFrames} {_worstMs:0} {memoryMb}");
                     Flush();
+                }
+                if (EventLogOn)
+                {
+                    Event($"sec ui={_frames} slow={_slowFrames} worst={_worstMs:0} mem={memoryMb} gc0={GC.CollectionCount(0)} gc2={GC.CollectionCount(2)}");
                 }
                 UpdateOverlay(memoryMb);
                 _secondStartMs = now;
@@ -266,7 +293,8 @@ namespace PRPR.Common
             try
             {
                 // slow = frames over 34 ms in the last second; worst = the longest frame
-                _overlayText.Text = $"{_frames} fps   slow {_slowFrames}   worst {_worstMs:0} ms   {memoryMb} MB";
+                _overlayText.Text = $"{_frames} fps   slow {_slowFrames}   worst {_worstMs:0} ms   {memoryMb} MB"
+                    + (Clock.Elapsed.TotalMilliseconds < _markShownUntilMs ? "   F12 MARKED" : "");
                 _overlay.VerticalOffset = Math.Max(0, Window.Current.Bounds.Height - 32);
             }
             catch

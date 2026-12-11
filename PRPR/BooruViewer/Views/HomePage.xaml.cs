@@ -66,6 +66,7 @@ namespace PRPR.BooruViewer.Views
 
         protected override async void OnNavigatedTo(NavigationEventArgs e)
         {
+            PRPR.Common.Diagnostics.Event($"nav home {e.NavigationMode} {e.Parameter}");
             this.navigationHelper.OnNavigatedTo(e);
         }
 
