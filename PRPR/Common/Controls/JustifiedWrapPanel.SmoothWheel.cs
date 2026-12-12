@@ -17,27 +17,28 @@ namespace PRPR.Common.Controls
     /// Smooth mouse wheel. ScrollViewer restarts its easing curve at every wheel notch, so when the
     /// wheel turns quickly one frame after each notch leaps about three times as far as the frames
     /// around it. Here the ScrollViewer still scrolls as usual (so virtualization is unchanged), but
-    /// the pictures are drawn at a position of their own: the sum of one critically damped spring per
-    /// notch, each from rest, on the compositor thread. A new notch adds a spring and leaves the
-    /// others running, so the speed never breaks.
+    /// the pictures are drawn at a position of their own: the sum of one short animation per notch, on
+    /// the compositor thread. A new notch adds its own and leaves the others running, so the speed
+    /// never breaks. Each one starts at full speed and slows down evenly, as the stock wheel does for
+    /// a single notch; easing in from rest is smoother still but feels late.
     ///
-    /// Measured on screen: restarting one spring instead loses half a frame of movement at each
-    /// notch, and giving it an InitialValue makes the list leap.
+    /// Measured on screen: restarting a single animation instead loses half a frame of movement at
+    /// each notch, and giving it an explicit starting value makes the list leap.
     /// </summary>
     public partial class JustifiedWrapPanel
     {
-        // How quickly a spring closes in (1/s): about 95% of the way in 240 ms, like the stock wheel
-        private const double WheelRate = 20;
+        // The stock wheel covers a notch in about 14 frames
+        private const double WheelNotchSeconds = 0.233;
 
-        // A spring this old has arrived, to within 0.1% of its distance
-        private const double WheelSettleSeconds = 0.5;
+        // Our first frame appears about one frame after the ScrollViewer's would. A notch that sets the
+        // list going or turns it round makes up for that by starting this far into its movement.
+        private const double WheelHeadStart = 0.1;
 
-        private sealed class WheelSpring
-        {
-            public CompositionPropertySet Properties;
-            public double Distance;
-            public double Started;
-        }
+        // A notch this long after the last one, or longer, gets the head start too
+        private const double WheelFreshSeconds = 0.14;
+
+        // By now an animation has surely ended
+        private const double WheelSettleSeconds = 0.3;
 
         // The list counts as resting this long after the ScrollViewer last moved
         private const double WheelRestSeconds = 0.3;
@@ -50,7 +51,7 @@ namespace PRPR.Common.Controls
         private Visual _wheelVisual;
         private CompositionPropertySet _wheelScroll;
         private DispatcherTimer _wheelTimer;
-        private readonly List<WheelSpring> _wheelSprings = new List<WheelSpring>();
+        private readonly List<WheelNotch> _wheelNotches = new List<WheelNotch>();
 
         // Whether the pictures are drawn at our position. That is so from the moment the mouse is
         // over the resting list: from the first notch on would be a frame late, after the
@@ -58,7 +59,7 @@ namespace PRPR.Common.Controls
         private bool _wheelActive;
         private bool _wheelPointerInside;
         private bool _scrollerMoving;
-        private double _wheelBase;      // where the settled springs ended
+        private double _wheelBase;      // where the finished notches ended
         private double _wheelTarget;    // where they will all end
         private double _wheelTurned = double.NegativeInfinity;  // time of the last notch
         private double _wheelMoved = double.NegativeInfinity;   // time the ScrollViewer last moved
@@ -119,7 +120,7 @@ namespace PRPR.Common.Controls
         private void ParentScrollViewer_WheelPointerExited(object sender, PointerRoutedEventArgs e)
         {
             _wheelPointerInside = false;
-            if (_wheelSprings.Count == 0)
+            if (_wheelNotches.Count == 0)
             {
                 EndSmoothWheel();
             }
@@ -154,27 +155,27 @@ namespace PRPR.Common.Controls
                 _wheelScroll = ElementCompositionPreview.GetScrollViewerManipulationPropertySet(scrollViewer);
             }
             _wheelTimer.Stop();
-            _wheelSprings.Clear();
+            _wheelNotches.Clear();
             _wheelBase = _wheelTarget = scrollViewer.VerticalOffset;
             _wheelActive = true;
             DrawAtWheelPosition();
             Diagnostics.Event($"wheel rest {_wheelBase:0}");
         }
 
-        /// <summary>Cancels the ScrollViewer's own movement and shows the sum of the springs instead.</summary>
+        /// <summary>Cancels the ScrollViewer's own movement and shows the sum of the notches instead.</summary>
         private void DrawAtWheelPosition()
         {
             var formula = new StringBuilder("-scroll.Translation.Y - origin");
-            for (var i = 0; i < _wheelSprings.Count; i++)
+            for (var i = 0; i < _wheelNotches.Count; i++)
             {
                 formula.Append(" - s").Append(i).Append(".Position");
             }
             var expression = _wheelVisual.Compositor.CreateExpressionAnimation(formula.ToString());
             expression.SetReferenceParameter("scroll", _wheelScroll);
             expression.SetScalarParameter("origin", (float)_wheelBase);
-            for (var i = 0; i < _wheelSprings.Count; i++)
+            for (var i = 0; i < _wheelNotches.Count; i++)
             {
-                expression.SetReferenceParameter("s" + i, _wheelSprings[i].Properties);
+                expression.SetReferenceParameter("s" + i, _wheelNotches[i].Properties);
             }
             _wheelVisual.StartAnimation("Translation.Y", expression);
         }
@@ -189,7 +190,7 @@ namespace PRPR.Common.Controls
             {
                 return;
             }
-            if (!e.IsInertial || (_wheelSprings.Count == 0 && now - _wheelTurned > 0.3))
+            if (!e.IsInertial || (_wheelNotches.Count == 0 && now - _wheelTurned > 0.3))
             {
                 // Something else moved the list (scroll bar, keyboard, touch, ScrollIntoView): follow it exactly
                 EndSmoothWheel();
@@ -202,22 +203,25 @@ namespace PRPR.Common.Controls
                 return;
             }
 
-            foreach (var settled in _wheelSprings.Where(o => now - o.Started > WheelSettleSeconds).ToList())
+            foreach (var settled in _wheelNotches.Where(o => now - o.Started > WheelSettleSeconds).ToList())
             {
                 _wheelBase += settled.Distance;
-                _wheelSprings.Remove(settled);
+                _wheelNotches.Remove(settled);
             }
 
+            var last = _wheelNotches.LastOrDefault();
+            var fresh = last == null || now - last.Started > WheelFreshSeconds || Math.Sign(last.Distance) != Math.Sign(distance);
+
             var compositor = _wheelVisual.Compositor;
-            var added = new WheelSpring { Properties = compositor.CreatePropertySet(), Distance = distance, Started = now };
-            added.Properties.InsertScalar("Position", 0);
-            var animation = compositor.CreateSpringScalarAnimation();
-            animation.DampingRatio = 1;
-            // Measured: with a damping ratio of 1 the rate is 1 / Period, not 2 pi / Period
-            animation.Period = TimeSpan.FromSeconds(1 / WheelRate);
-            animation.FinalValue = (float)distance;
+            var added = new WheelNotch { Properties = compositor.CreatePropertySet(), Distance = distance, Started = now };
+            added.Properties.InsertScalar("Position", fresh ? (float)(distance * WheelHeadStart) : 0);
+            var animation = compositor.CreateScalarKeyFrameAnimation();
+            // This curve is exactly 2 s - s^2: the speed falls evenly to nothing
+            animation.InsertKeyFrame(1, (float)distance,
+                compositor.CreateCubicBezierEasingFunction(new Vector2(1 / 3f, 2 / 3f), new Vector2(2 / 3f, 1)));
+            animation.Duration = TimeSpan.FromSeconds(WheelNotchSeconds);
             added.Properties.StartAnimation("Position", animation);
-            _wheelSprings.Add(added);
+            _wheelNotches.Add(added);
             _wheelTarget = target;
             DrawAtWheelPosition();
             _wheelTimer.Start();
@@ -226,7 +230,7 @@ namespace PRPR.Common.Controls
         private void ParentScrollViewer_WheelViewChanged(object sender, ScrollViewerViewChangedEventArgs e)
         {
             _scrollerMoving = e.IsIntermediate;
-            if (_wheelActive && _wheelSprings.Count == 0 && Math.Abs(((ScrollViewer)sender).VerticalOffset - _wheelBase) > 0.5)
+            if (_wheelActive && _wheelNotches.Count == 0 && Math.Abs(((ScrollViewer)sender).VerticalOffset - _wheelBase) > 0.5)
             {
                 EndSmoothWheel();
             }
@@ -239,7 +243,7 @@ namespace PRPR.Common.Controls
 
         private void WheelTimer_Tick(object sender, object e)
         {
-            if (!_wheelActive || _wheelSprings.Count == 0)
+            if (!_wheelActive || _wheelNotches.Count == 0)
             {
                 if (_wheelActive || _scrollerMoving || !_wheelPointerInside)
                 {
@@ -254,8 +258,8 @@ namespace PRPR.Common.Controls
 
             // Back to the ScrollViewer's position once both have come to rest at the same place. If
             // they have not after a second, something else intervened and the ScrollViewer is right.
-            var seconds = WheelClock.Elapsed.TotalSeconds - _wheelSprings.Last().Started;
-            if (seconds > 0.6 && !_scrollerMoving || seconds > 1.2)
+            var seconds = WheelClock.Elapsed.TotalSeconds - _wheelNotches.Last().Started;
+            if (seconds > WheelSettleSeconds && !_scrollerMoving || seconds > 1.2)
             {
                 if (_wheelPointerInside && !_scrollerMoving && ParentScrollViewer != null)
                 {
@@ -277,7 +281,7 @@ namespace PRPR.Common.Controls
             Diagnostics.Event("wheel end");
             _wheelActive = false;
             _wheelTimer.Stop();
-            _wheelSprings.Clear();
+            _wheelNotches.Clear();
             _wheelVisual.StopAnimation("Translation.Y");
             _wheelVisual.Properties.InsertVector3("Translation", Vector3.Zero);
         }
