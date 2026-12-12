@@ -25,7 +25,7 @@ namespace PRPR.Common
     ///   fps=on|off                show frames per second, slow frames, worst frame and memory in the corner (default on)
     ///   eventlog=on|off           log timestamped list events (realize, load more, thumbnails opened, slow UI frames,
     ///                             page changes, memory each second, F12 marks) to LocalState\events.log (default off)
-    ///   wheel=smooth|native       scroll the picture lists smoothly with the mouse wheel, or as ScrollViewer does (default smooth)
+    ///   wheel=smooth|native       our own wheel animation for the picture lists, or ScrollViewer's as in the original app (default native: the user prefers its feel)
     ///   syscounter=on|off         XAML's own frame rate counter in the top left, with the compositor thread (default on)
     /// </summary>
     public static class Diagnostics
@@ -66,7 +66,7 @@ namespace PRPR.Common
 
         public static int ThumbnailLoadLimit => int.TryParse(Get("loadlimit", "0"), out var limit) && limit >= 0 ? limit : 0;
 
-        public static bool SmoothWheel => Get("wheel", "smooth") != "native";
+        public static bool SmoothWheel => Get("wheel", "native") == "smooth";
 
         public static bool LeakFix => Get("leakfix", "on") != "off";
 
