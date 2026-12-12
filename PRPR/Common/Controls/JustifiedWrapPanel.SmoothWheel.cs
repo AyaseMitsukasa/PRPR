@@ -19,23 +19,28 @@ namespace PRPR.Common.Controls
     /// around it. Here the ScrollViewer still scrolls as usual (so virtualization is unchanged), but
     /// the pictures are drawn at a position of their own: the sum of one short animation per notch, on
     /// the compositor thread. A new notch adds its own and leaves the others running, so the speed
-    /// never breaks. Each one starts at full speed and slows down evenly, as the stock wheel does for
-    /// a single notch; easing in from rest is smoother still but feels late.
+    /// never breaks. Each one starts at full speed and slows down evenly on the stock wheel's own
+    /// curve; easing in from rest is smoother still but feels late.
     ///
     /// Measured on screen: restarting a single animation instead loses half a frame of movement at
     /// each notch, and giving it an explicit starting value makes the list leap.
     /// </summary>
     public partial class JustifiedWrapPanel
     {
-        // The stock wheel covers a notch in about 14 frames
-        private const double WheelNotchSeconds = 0.233;
+        // The stock wheel, worked out from its logged positions, which fit to the millisecond: a notch
+        // covers 1 - (1 - t / 250 ms)^2 of the way, and is already under way in its first frame. Ours
+        // appears one frame after that. A notch from rest, or one that turns the list round, joins the
+        // stock curve where it would be by then, so that it moves and stops exactly as the stock wheel.
+        private const double WheelRestStart = 0.2775;
+        private const double WheelFromRestSeconds = 0.2125;
 
-        // Our first frame appears about one frame after the ScrollViewer's would. A notch that sets the
-        // list going or turns it round makes up for that by starting this far into its movement.
-        private const double WheelHeadStart = 0.1;
+        // Notches in quick succession cannot start ahead: those starts are the leaps. They run a little
+        // faster instead, so that the list stops no later than it would with the stock wheel.
+        private const double WheelQuickSeconds = 0.19;
 
-        // A notch this long after the last one, or longer, gets the head start too
-        private const double WheelFreshSeconds = 0.14;
+        // Between these gaps from the notch before, a notch goes from quick to one from rest
+        private const double WheelQuickGap = 0.1;
+        private const double WheelRestGap = 0.25;
 
         // By now an animation has surely ended
         private const double WheelSettleSeconds = 0.3;
@@ -217,16 +222,18 @@ namespace PRPR.Common.Controls
             }
 
             var last = _wheelNotches.LastOrDefault();
-            var fresh = last == null || now - last.Started > WheelFreshSeconds || Math.Sign(last.Distance) != Math.Sign(distance);
+            var gap = last == null || Math.Sign(last.Distance) != Math.Sign(distance) ? WheelRestGap : now - last.Started;
+            var rested = Math.Max(0, Math.Min(1, (gap - WheelQuickGap) / (WheelRestGap - WheelQuickGap)));
+            var seconds = WheelQuickSeconds + (WheelFromRestSeconds - WheelQuickSeconds) * rested;
 
             var compositor = _wheelVisual.Compositor;
             var added = new WheelNotch { Properties = compositor.CreatePropertySet(), Distance = distance, Started = now };
-            added.Properties.InsertScalar("Position", fresh ? (float)(distance * WheelHeadStart) : 0);
+            added.Properties.InsertScalar("Position", (float)(distance * WheelRestStart * rested));
             var animation = compositor.CreateScalarKeyFrameAnimation();
             // This curve is exactly 2 s - s^2: the speed falls evenly to nothing
             animation.InsertKeyFrame(1, (float)distance,
                 compositor.CreateCubicBezierEasingFunction(new Vector2(1 / 3f, 2 / 3f), new Vector2(2 / 3f, 1)));
-            animation.Duration = TimeSpan.FromSeconds(WheelNotchSeconds);
+            animation.Duration = TimeSpan.FromSeconds(seconds);
             added.Properties.StartAnimation("Position", animation);
             _wheelNotches.Add(added);
             _wheelTarget = target;
