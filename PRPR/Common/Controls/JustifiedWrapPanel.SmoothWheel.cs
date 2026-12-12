@@ -143,6 +143,10 @@ namespace PRPR.Common.Controls
             var spring = _wheelVisual.Compositor.CreateSpringScalarAnimation();
             spring.DampingRatio = 1;
             spring.Period = TimeSpan.FromSeconds(2 * Math.PI / WheelRate);
+            // The old spring still runs until this one replaces it, a frame from now. Starting from the
+            // value it has at present would repeat part of a frame's movement, so start from where the
+            // same time since its own start says it will be.
+            spring.InitialValue = (float)position;
             spring.InitialVelocity = (float)velocity;
             spring.FinalValue = (float)target;
             _wheelProps.StartAnimation("Position", spring);
