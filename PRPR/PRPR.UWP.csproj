@@ -194,6 +194,7 @@
       <DependentUpon>SettingWallpaperPage.xaml</DependentUpon>
     </Compile>
     <Compile Include="Common\Controls\JustifiedWrapPanel.Interaction.cs" />
+    <Compile Include="Common\Controls\JustifiedWrapPanel.SmoothWheel.cs" />
     <Compile Include="Common\Controls\JustifiedWrapPanel.UIVirtualization.cs" />
     <Compile Include="Common\Controls\JustifiedWrapPanel.cs" />
     <Compile Include="Common\Controls\RotateContentControl.cs" />

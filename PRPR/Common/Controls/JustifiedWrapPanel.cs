@@ -349,6 +349,7 @@ namespace PRPR.Common.Controls
                 {
                     ParentScrollViewer.ViewChanging -= ParentScrollViewer_ViewChanging;
                     ParentScrollViewer.SizeChanged -= ParentScrollViewer_SizeChanged;
+                    DetachSmoothWheel(ParentScrollViewer);
 
 
                 }
@@ -357,6 +358,7 @@ namespace PRPR.Common.Controls
                 {
                     ParentScrollViewer.ViewChanging += ParentScrollViewer_ViewChanging;
                     ParentScrollViewer.SizeChanged += ParentScrollViewer_SizeChanged;
+                    AttachSmoothWheel(ParentScrollViewer);
                 }
             }
         }
@@ -374,6 +376,8 @@ namespace PRPR.Common.Controls
         }
         private async void ParentScrollViewer_ViewChanging(object sender, ScrollViewerViewChangingEventArgs e)
         {
+            UpdateSmoothWheel(e);
+
             // Update the active range
             var top = e.FinalView.HorizontalOffset;
 
