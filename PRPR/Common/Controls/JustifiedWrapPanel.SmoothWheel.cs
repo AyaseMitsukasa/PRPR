@@ -14,11 +14,11 @@ namespace PRPR.Common.Controls
     /// Smooth mouse wheel. ScrollViewer restarts its easing curve at every wheel notch, so when the
     /// wheel turns quickly one frame after each notch leaps about three times as far as the frames
     /// around it. Here the ScrollViewer still scrolls as usual (so virtualization is unchanged), but
-    /// the pictures are drawn at a position of their own, which follows the ScrollViewer's target on
-    /// a critically damped spring and keeps its speed when the target moves. It is computed on the
-    /// compositor thread as a formula of a clock that never restarts: a new target only changes the
-    /// numbers in it. (Restarting a SpringScalarNaturalMotionAnimation at each notch lost half a frame
-    /// of movement every time, and leapt when given an initial value.)
+    /// the pictures are drawn at a position of their own: the sum of one critically damped spring per
+    /// notch, each from rest, on the compositor thread. A new notch adds a spring and leaves the
+    /// others running, so the speed never breaks. (Interrupting a single animation does not work:
+    /// restarting a spring loses half a frame of movement each time, and the compositor's clock
+    /// cannot be matched from here well enough to give it a starting value.)
     /// </summary>
     public partial class JustifiedWrapPanel
     {
@@ -33,16 +33,19 @@ namespace PRPR.Common.Controls
         private bool _wheelActive;
         private bool _scrollerMoving;
 
-        // Longer than anyone turns the wheel without a pause
-        private static readonly TimeSpan WheelClockLength = TimeSpan.FromMinutes(10);
+        // A spring this old has arrived, to within 1% of its distance, and its slot can be used again
+        private const double WheelSettleSeconds = 0.4;
 
-        // position = target + (A + B t) e^(-rate t), with t the time on the clock since Start.
-        // _wheelClock runs with the compositor's Clock property.
+        // Enough for a new target every frame until the first spring has settled
+        private const int WheelSlots = 24;
+
         private readonly Stopwatch _wheelClock = new Stopwatch();
-        private double _wheelStart;
-        private double _wheelTarget;
-        private double _wheelA;
-        private double _wheelB;
+        private readonly double[] _wheelDistance = new double[WheelSlots];
+        private readonly double[] _wheelStarted = new double[WheelSlots];
+        private int _wheelNextSlot;
+        private double _wheelBase;      // where the settled springs ended
+        private double _wheelTarget;    // where they will all end
+        private double _wheelLast;      // time of the last new target
 
         private void AttachSmoothWheel(ScrollViewer scrollViewer)
         {
@@ -98,41 +101,29 @@ namespace PRPR.Common.Controls
                 ElementCompositionPreview.SetIsTranslationEnabled(this, true);
                 var compositor = _wheelVisual.Compositor;
                 _wheelProps = compositor.CreatePropertySet();
-                _wheelProps.InsertScalar("Clock", 0);
-                SetWheelSpring();
+                _wheelProps.InsertScalar("Base", 0);
+                var sum = "wheel.Base";
+                for (var i = 0; i < WheelSlots; i++)
+                {
+                    _wheelProps.InsertScalar("P" + i, 0);
+                    sum += " + wheel.P" + i;
+                }
                 // Cancel the ScrollViewer's own movement and show our position instead
-                _wheelExpression = compositor.CreateExpressionAnimation(
-                    "-scroll.Translation.Y - wheel.Target - (wheel.A + wheel.B * (wheel.Clock - wheel.Start)) * Pow(2.7182818, -rate * (wheel.Clock - wheel.Start))");
-                _wheelExpression.SetScalarParameter("rate", (float)WheelRate);
+                _wheelExpression = compositor.CreateExpressionAnimation("-scroll.Translation.Y - (" + sum + ")");
                 _wheelExpression.SetReferenceParameter("scroll", ElementCompositionPreview.GetScrollViewerManipulationPropertySet(scrollViewer));
                 _wheelExpression.SetReferenceParameter("wheel", _wheelProps);
                 _wheelTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(50) };
                 _wheelTimer.Tick += WheelTimer_Tick;
             }
 
-            _wheelStart = 0;
-            _wheelTarget = scrollViewer.VerticalOffset;
-            _wheelA = 0;
-            _wheelB = 0;
-            SetWheelSpring();
-            var clock = _wheelProps.Compositor.CreateScalarKeyFrameAnimation();
-            var linear = _wheelProps.Compositor.CreateLinearEasingFunction();
-            clock.InsertKeyFrame(0, 0, linear);
-            clock.InsertKeyFrame(1, (float)WheelClockLength.TotalSeconds, linear);
-            clock.Duration = WheelClockLength;
-            _wheelProps.StartAnimation("Clock", clock);
+            _wheelBase = _wheelTarget = scrollViewer.VerticalOffset;
+            _wheelProps.InsertScalar("Base", (float)_wheelBase);
+            _wheelNextSlot = 0;
+            _wheelLast = 0;
             _wheelVisual.StartAnimation("Translation.Y", _wheelExpression);
             _wheelActive = true;
             _wheelClock.Restart();
             _wheelTimer.Start();
-        }
-
-        private void SetWheelSpring()
-        {
-            _wheelProps.InsertScalar("Start", (float)_wheelStart);
-            _wheelProps.InsertScalar("Target", (float)_wheelTarget);
-            _wheelProps.InsertScalar("A", (float)_wheelA);
-            _wheelProps.InsertScalar("B", (float)_wheelB);
         }
 
         /// <summary>Called for every ViewChanging of the parent ScrollViewer.</summary>
@@ -155,17 +146,35 @@ namespace PRPR.Common.Controls
                 return;
             }
 
-            // Carry on from the present position at the present speed
             var now = _wheelClock.Elapsed.TotalSeconds;
-            var t = now - _wheelStart;
-            var decay = Math.Exp(-WheelRate * t);
-            var position = _wheelTarget + (_wheelA + _wheelB * t) * decay;
-            var velocity = (_wheelB - WheelRate * (_wheelA + _wheelB * t)) * decay;
+            var slot = _wheelNextSlot;
+            var name = "P" + slot;
+            if (_wheelDistance[slot] != 0)
+            {
+                if (now - _wheelStarted[slot] < WheelSettleSeconds)
+                {
+                    // All slots busy: leave the target; the next ViewChanging tries again
+                    return;
+                }
+                _wheelBase += _wheelDistance[slot];
+                _wheelProps.StopAnimation(name);
+                _wheelProps.InsertScalar("Base", (float)_wheelBase);
+                _wheelProps.InsertScalar(name, 0);
+            }
+
+            var distance = target - _wheelTarget;
+            var spring = _wheelVisual.Compositor.CreateSpringScalarAnimation();
+            spring.DampingRatio = 1;
+            spring.Period = TimeSpan.FromSeconds(2 * Math.PI / WheelRate);
+            // No InitialValue: with one, the spring starts well into its movement
+            spring.FinalValue = (float)distance;
+            _wheelProps.StartAnimation(name, spring);
+
+            _wheelDistance[slot] = distance;
+            _wheelStarted[slot] = now;
+            _wheelNextSlot = (slot + 1) % WheelSlots;
             _wheelTarget = target;
-            _wheelA = position - target;
-            _wheelB = velocity + WheelRate * _wheelA;
-            _wheelStart = now;
-            SetWheelSpring();
+            _wheelLast = now;
         }
 
         private void ParentScrollViewer_WheelViewChanged(object sender, ScrollViewerViewChangedEventArgs e)
@@ -177,9 +186,8 @@ namespace PRPR.Common.Controls
         {
             // Hand back to the ScrollViewer once both have come to rest at the same place. If they
             // have not after a second, something else intervened and the ScrollViewer is right.
-            var seconds = _wheelClock.Elapsed.TotalSeconds - _wheelStart;
-            if (seconds > 0.6 && !_scrollerMoving || seconds > 1.2 ||
-                _wheelClock.Elapsed > WheelClockLength - TimeSpan.FromSeconds(5))
+            var seconds = _wheelClock.Elapsed.TotalSeconds - _wheelLast;
+            if (seconds > 0.6 && !_scrollerMoving || seconds > 1.2)
             {
                 EndSmoothWheel();
             }
@@ -195,7 +203,15 @@ namespace PRPR.Common.Controls
             _wheelTimer.Stop();
             _wheelVisual.StopAnimation("Translation.Y");
             _wheelVisual.Properties.InsertVector3("Translation", Vector3.Zero);
-            _wheelProps.StopAnimation("Clock");
+            for (var i = 0; i < WheelSlots; i++)
+            {
+                if (_wheelDistance[i] != 0)
+                {
+                    _wheelProps.StopAnimation("P" + i);
+                    _wheelProps.InsertScalar("P" + i, 0);
+                    _wheelDistance[i] = 0;
+                }
+            }
         }
     }
 }
