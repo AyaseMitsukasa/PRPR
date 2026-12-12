@@ -91,8 +91,9 @@ namespace PRPR.BooruViewer.Views
 
             if (ResumingExistingPage)
             {
-                // Re-search the tags if needed
-                if (SearchBox.Text != e.PageState["Tags"] as string)
+                // Re-search the tags if needed. A page restored from the last session is new and has
+                // no list yet, so it must search even when the saved text is the same (empty) text.
+                if (HomeViewModel.SearchPosts == null || SearchBox.Text != e.PageState["Tags"] as string)
                 {
                     SearchBox.Text = e.PageState["Tags"] as string;
 
