@@ -39,6 +39,9 @@ namespace PRPR.Common.Controls
             public double Started;
         }
 
+        // The list counts as resting this long after the ScrollViewer last moved
+        private const double WheelRestSeconds = 0.3;
+
         private static readonly Stopwatch WheelClock = Stopwatch.StartNew();
 
         private PointerEventHandler _wheelHandler;
@@ -58,12 +61,18 @@ namespace PRPR.Common.Controls
         private double _wheelBase;      // where the settled springs ended
         private double _wheelTarget;    // where they will all end
         private double _wheelTurned = double.NegativeInfinity;  // time of the last notch
+        private double _wheelMoved = double.NegativeInfinity;   // time the ScrollViewer last moved
 
         private void AttachSmoothWheel(ScrollViewer scrollViewer)
         {
             if (!Diagnostics.SmoothWheel)
             {
                 return;
+            }
+            if (_wheelTimer == null)
+            {
+                _wheelTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(50) };
+                _wheelTimer.Tick += WheelTimer_Tick;
             }
             _wheelHandler = ParentScrollViewer_PointerWheelChanged;
             _wheelMovedHandler = ParentScrollViewer_WheelPointerMoved;
@@ -82,6 +91,7 @@ namespace PRPR.Common.Controls
                 return;
             }
             EndSmoothWheel();
+            _wheelTimer.Stop();
             scrollViewer.RemoveHandler(UIElement.PointerWheelChangedEvent, _wheelHandler);
             scrollViewer.RemoveHandler(UIElement.PointerMovedEvent, _wheelMovedHandler);
             scrollViewer.RemoveHandler(UIElement.PointerExitedEvent, _wheelExitedHandler);
@@ -99,7 +109,8 @@ namespace PRPR.Common.Controls
             {
                 EndSmoothWheel();
             }
-            else if (!_wheelActive && !_scrollerMoving && !e.Pointer.IsInContact)
+            else if (!_wheelActive && !_scrollerMoving && !e.Pointer.IsInContact &&
+                WheelClock.Elapsed.TotalSeconds - _wheelMoved > WheelRestSeconds)
             {
                 RestSmoothWheel((ScrollViewer)sender);
             }
@@ -126,6 +137,7 @@ namespace PRPR.Common.Controls
             }
             _wheelTurned = WheelClock.Elapsed.TotalSeconds;
             Diagnostics.Event($"wheel turned active={_wheelActive} moving={_scrollerMoving}");
+            _wheelPointerInside = true;
             if (!_wheelActive && !_scrollerMoving)
             {
                 RestSmoothWheel(scrollViewer);
@@ -140,11 +152,6 @@ namespace PRPR.Common.Controls
                 _wheelVisual = ElementCompositionPreview.GetElementVisual(this);
                 ElementCompositionPreview.SetIsTranslationEnabled(this, true);
                 _wheelScroll = ElementCompositionPreview.GetScrollViewerManipulationPropertySet(scrollViewer);
-            }
-            if (_wheelTimer == null)
-            {
-                _wheelTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(50) };
-                _wheelTimer.Tick += WheelTimer_Tick;
             }
             _wheelTimer.Stop();
             _wheelSprings.Clear();
@@ -175,12 +182,13 @@ namespace PRPR.Common.Controls
         /// <summary>Called for every ViewChanging of the parent ScrollViewer.</summary>
         private void UpdateSmoothWheel(ScrollViewerViewChangingEventArgs e)
         {
+            var now = WheelClock.Elapsed.TotalSeconds;
             _scrollerMoving = true;
+            _wheelMoved = now;
             if (!_wheelActive)
             {
                 return;
             }
-            var now = WheelClock.Elapsed.TotalSeconds;
             if (!e.IsInertial || (_wheelSprings.Count == 0 && now - _wheelTurned > 0.3))
             {
                 // Something else moved the list (scroll bar, keyboard, touch, ScrollIntoView): follow it exactly
@@ -222,10 +230,28 @@ namespace PRPR.Common.Controls
             {
                 EndSmoothWheel();
             }
+            if (!_wheelActive && !_scrollerMoving && _wheelPointerInside)
+            {
+                // Take over again once it has been at rest for a while
+                _wheelTimer.Start();
+            }
         }
 
         private void WheelTimer_Tick(object sender, object e)
         {
+            if (!_wheelActive || _wheelSprings.Count == 0)
+            {
+                if (_wheelActive || _scrollerMoving || !_wheelPointerInside)
+                {
+                    _wheelTimer.Stop();
+                }
+                else if (WheelClock.Elapsed.TotalSeconds - _wheelMoved > WheelRestSeconds)
+                {
+                    RestSmoothWheel(ParentScrollViewer);
+                }
+                return;
+            }
+
             // Back to the ScrollViewer's position once both have come to rest at the same place. If
             // they have not after a second, something else intervened and the ScrollViewer is right.
             var seconds = WheelClock.Elapsed.TotalSeconds - _wheelSprings.Last().Started;
