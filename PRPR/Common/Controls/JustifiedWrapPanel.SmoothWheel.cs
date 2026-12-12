@@ -21,9 +21,8 @@ namespace PRPR.Common.Controls
     /// notch, each from rest, on the compositor thread. A new notch adds a spring and leaves the
     /// others running, so the speed never breaks.
     ///
-    /// Measured on screen, and not to be tried again: restarting one spring loses half a frame of
-    /// movement at each notch; giving a spring an InitialValue, or using a property again that an
-    /// earlier spring has moved, makes the list leap by a whole notch.
+    /// Measured on screen: restarting one spring instead loses half a frame of movement at each
+    /// notch, and giving it an InitialValue makes the list leap.
     /// </summary>
     public partial class JustifiedWrapPanel
     {
@@ -126,6 +125,7 @@ namespace PRPR.Common.Controls
                 return;
             }
             _wheelTurned = WheelClock.Elapsed.TotalSeconds;
+            Diagnostics.Event($"wheel turned active={_wheelActive} moving={_scrollerMoving}");
             if (!_wheelActive && !_scrollerMoving)
             {
                 RestSmoothWheel(scrollViewer);
@@ -151,6 +151,7 @@ namespace PRPR.Common.Controls
             _wheelBase = _wheelTarget = scrollViewer.VerticalOffset;
             _wheelActive = true;
             DrawAtWheelPosition();
+            Diagnostics.Event($"wheel rest {_wheelBase:0}");
         }
 
         /// <summary>Cancels the ScrollViewer's own movement and shows the sum of the springs instead.</summary>
@@ -204,7 +205,8 @@ namespace PRPR.Common.Controls
             added.Properties.InsertScalar("Position", 0);
             var animation = compositor.CreateSpringScalarAnimation();
             animation.DampingRatio = 1;
-            animation.Period = TimeSpan.FromSeconds(2 * Math.PI / WheelRate);
+            // Measured: with a damping ratio of 1 the rate is 1 / Period, not 2 pi / Period
+            animation.Period = TimeSpan.FromSeconds(1 / WheelRate);
             animation.FinalValue = (float)distance;
             added.Properties.StartAnimation("Position", animation);
             _wheelSprings.Add(added);
@@ -246,6 +248,7 @@ namespace PRPR.Common.Controls
             {
                 return;
             }
+            Diagnostics.Event("wheel end");
             _wheelActive = false;
             _wheelTimer.Stop();
             _wheelSprings.Clear();
