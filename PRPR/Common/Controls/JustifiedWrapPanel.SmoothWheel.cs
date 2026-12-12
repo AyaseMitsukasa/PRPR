@@ -43,6 +43,13 @@ namespace PRPR.Common.Controls
         // The list counts as resting this long after the ScrollViewer last moved
         private const double WheelRestSeconds = 0.3;
 
+        private sealed class WheelNotch
+        {
+            public CompositionPropertySet Properties;
+            public double Distance;
+            public double Started;
+        }
+
         private static readonly Stopwatch WheelClock = Stopwatch.StartNew();
 
         private PointerEventHandler _wheelHandler;
