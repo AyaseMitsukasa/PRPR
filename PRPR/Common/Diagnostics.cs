@@ -25,7 +25,7 @@ namespace PRPR.Common
     ///   fps=on|off                show frames per second, slow frames, worst frame and memory in the corner (default on)
     ///   eventlog=on|off           log timestamped list events (realize, load more, thumbnails opened, slow UI frames,
     ///                             page changes, memory each second, F12 marks) to LocalState\events.log (default off)
-    ///   wheel=smooth|native       ScrollViewer's own wheel animation with its leaps evened out, or exactly as it is (default smooth)
+    ///   wheel=smooth|native       our own wheel animation, the stock one without its leaps, or ScrollViewer's as it is (default smooth)
     ///   syscounter=on|off         XAML's own frame rate counter in the top left, with the compositor thread (default on)
     /// </summary>
     public static class Diagnostics
