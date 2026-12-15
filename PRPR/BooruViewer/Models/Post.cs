@@ -216,24 +216,13 @@ frames_pending_string="" frames_string="" is_note_locked="false" last_noted_at="
             }
         }
 
-        // The list always shows the sample (the 300px preview is too blurry);
-        // ThumbnailLoader decodes it at the size the cell needs
+        // The list always shows the sample (the 300px preview is too blurry)
         [XmlIgnore]
         public string BrowseThumbnailUrl
         {
             get
             {
                 return UsesSampleThumbnail ? SampleUrl : PreviewUrl;
-            }
-        }
-
-        // Pixel height of BrowseThumbnailUrl, 0 when unknown
-        [XmlIgnore]
-        public int BrowseThumbnailPixelHeight
-        {
-            get
-            {
-                return UsesSampleThumbnail ? SampleHeight : ActualPreviewHeight;
             }
         }
 

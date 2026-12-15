@@ -142,7 +142,7 @@ namespace PRPR.BooruViewer.ViewModels
             }
             else
             {
-                SearchPostFilter.IsFilterQuestionable = false; // 默认值
+                SearchPostFilter.IsFilterQuestionable = true; // 默认值
             }
 
             // Load IsFilterExplicit
@@ -152,7 +152,7 @@ namespace PRPR.BooruViewer.ViewModels
             }
             else
             {
-                SearchPostFilter.IsFilterExplicit = false; // 默认值
+                SearchPostFilter.IsFilterExplicit = true; // 默认值
             }
 
             // Load FavoriteSortingModeSelectedIndex

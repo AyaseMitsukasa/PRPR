@@ -145,7 +145,17 @@ namespace PRPR.BooruViewer.Models.Global
                     }
                     else
                     {
-                        _searchPostFilter = new PostFilter();
+                        // The browse filter starts with every box ticked
+                        _searchPostFilter = new PostFilter
+                        {
+                            IsFilterSafe = true,
+                            IsFilterQuestionable = true,
+                            IsFilterExplicit = true,
+                            IsFilterHorizontal = true,
+                            IsFilterVertical = true,
+                            IsFilterAllowHidden = true,
+                            IsFilterAllowHeld = true
+                        };
                     }
 
                     _searchPostFilter.PropertyChanged += SearchPostFilter_PropertyChanged;

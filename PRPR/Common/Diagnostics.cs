@@ -18,15 +18,13 @@ namespace PRPR.Common
     /// startup from LocalState\diag.txt, one "key=value" per line; a missing file or key means
     /// the default (the normal behaviour of the app).
     ///   thumb=sample|preview|original  which file the list thumbnails use; original = the sample up to 450 KB, else the preview, as upstream (default sample)
-    ///   loader=on|off             decode list thumbnails at the cell size, or hand the URL to the Image as upstream did, with no load limit (default on)
-    ///   loadlimit=N               at most N list thumbnails loading at once, 0 = no limit (default 0: the limit starved the list on a slow connection)
     ///   leakfix=on|off            detach the old image page view model from the post list (default on)
+    ///   keep=on|off               keep list cells one more screen each way before recycling them, or recycle them
+    ///                             as soon as they leave the active range, as upstream did (default on)
     ///   frametimer=on|off         log frame times and memory to LocalState\frames.log (default off)
-    ///   fps=on|off                show frames per second, slow frames, worst frame and memory in the corner (default on)
-    ///   eventlog=on|off           log timestamped list events (realize, load more, thumbnails opened, slow UI frames,
-    ///                             page changes, memory each second, F12 marks) to LocalState\events.log (default off)
-    ///   wheel=smooth|native       our own wheel animation, the stock one without its leaps, or ScrollViewer's as it is (default smooth)
-    ///   syscounter=on|off         XAML's own frame rate counter in the top left, with the compositor thread (default on)
+    ///   eventlog=on|off           log timestamped list events (realize, load more, slow UI frames, page changes,
+    ///                             memory each second, F12 marks) to LocalState\events.log (default off)
+    ///   wheel=native|smooth       ScrollViewer's own wheel animation, or ours (default native; ours is kept for comparison)
     /// </summary>
     public static class Diagnostics
     {
@@ -62,11 +60,9 @@ namespace PRPR.Common
 
         public static string ThumbnailSource => Get("thumb", "sample");
 
-        public static bool ThumbnailLoaderOff => Get("loader", "on") == "off";
+        public static bool SmoothWheel => Get("wheel", "native") == "smooth";
 
-        public static int ThumbnailLoadLimit => int.TryParse(Get("loadlimit", "0"), out var limit) && limit >= 0 ? limit : 0;
-
-        public static bool SmoothWheel => Get("wheel", "smooth") != "native";
+        public static bool KeepExtraScreen => Get("keep", "on") != "off";
 
         public static bool LeakFix => Get("leakfix", "on") != "off";
 
@@ -150,52 +146,25 @@ namespace PRPR.Common
         private static readonly List<string> PendingLines = new List<string>();
         private static bool _writing;
         private static bool _logFrames;
-        private static Popup _overlay;
-        private static TextBlock _overlayText;
+        private static Popup _markPopup;
+        private static DispatcherTimer _markTimer;
 
         /// <summary>
         /// When frametimer=on, logs one line per second to LocalState\frames.log:
         /// "HH:mm:ss.fff frames slow worst_ms memory_mb".
-        /// When fps=on, shows the same numbers in the bottom left corner of the window.
+        /// When eventlog=on, also logs slow UI frames and one line per second, and F12 marks the moment.
         /// </summary>
         public static void StartFrameTimer()
         {
-            if (Get("syscounter", "on") != "off")
-            {
-                try
-                {
-                    // XAML's own counter, top left: it also shows the compositor thread, which runs
-                    // scroll animations and which the UI-thread timer below cannot see
-                    Application.Current.DebugSettings.EnableFrameRateCounter = true;
-                }
-                catch
-                {
-                    // Diagnostics must never break the app
-                }
-            }
-
             _logFrames = Get("frametimer", "off") == "on";
-            var showOverlay = Get("fps", "on") != "off";
-            if ((!_logFrames && !showOverlay && !EventLogOn) || Clock.IsRunning)
+            if ((!_logFrames && !EventLogOn) || Clock.IsRunning)
             {
                 return;
             }
 
             if (_logFrames)
             {
-                PendingLines.Add($"# {DateTime.Now:yyyy-MM-dd HH:mm:ss} thumb={ThumbnailSource} loader={Get("loader", "on")} loadlimit={ThumbnailLoadLimit} leakfix={Get("leakfix", "on")}");
-            }
-            if (showOverlay)
-            {
-                try
-                {
-                    ShowOverlay();
-                }
-                catch
-                {
-                    // Diagnostics must never break the app
-                    _overlay = null;
-                }
+                PendingLines.Add($"# {DateTime.Now:yyyy-MM-dd HH:mm:ss} thumb={ThumbnailSource} keep={Get("keep", "on")} leakfix={Get("leakfix", "on")}");
             }
             if (EventLogOn)
             {
@@ -207,8 +176,7 @@ namespace PRPR.Common
                         if (args.VirtualKey == VirtualKey.F12 && args.EventType == Windows.UI.Core.CoreAcceleratorKeyEventType.KeyDown && !args.KeyStatus.WasKeyDown)
                         {
                             Event("mark F12");
-                            _markShownUntilMs = Clock.Elapsed.TotalMilliseconds + 2000;
-                            UpdateOverlay(MemoryManager.AppMemoryUsage / (1024 * 1024));
+                            ShowMark();
                         }
                     };
                 }
@@ -220,8 +188,6 @@ namespace PRPR.Common
             Clock.Start();
             CompositionTarget.Rendering += CompositionTarget_Rendering;
         }
-
-        private static double _markShownUntilMs;
 
         private static void CompositionTarget_Rendering(object sender, object e)
         {
@@ -254,7 +220,6 @@ namespace PRPR.Common
                 {
                     Event($"sec ui={_frames} slow={_slowFrames} worst={_worstMs:0} mem={memoryMb} gc0={GC.CollectionCount(0)} gc2={GC.CollectionCount(2)}");
                 }
-                UpdateOverlay(memoryMb);
                 _secondStartMs = now;
                 _frames = 0;
                 _slowFrames = 0;
@@ -262,43 +227,42 @@ namespace PRPR.Common
             }
         }
 
-        private static void ShowOverlay()
+        // A short note in the bottom left corner, so the user knows the F12 mark was taken
+        private static void ShowMark()
         {
-            _overlayText = new TextBlock
-            {
-                FontFamily = new FontFamily("Consolas"),
-                FontSize = 13,
-                Foreground = new SolidColorBrush(Colors.White),
-                IsHitTestVisible = false
-            };
-            _overlay = new Popup
-            {
-                IsHitTestVisible = false,
-                HorizontalOffset = 8,
-                Child = new Border
-                {
-                    Background = new SolidColorBrush(Color.FromArgb(0xC0, 0, 0, 0)),
-                    Padding = new Thickness(6, 3, 6, 3),
-                    IsHitTestVisible = false,
-                    Child = _overlayText
-                }
-            };
-            UpdateOverlay(0);
-            _overlay.IsOpen = true;
-        }
-
-        private static void UpdateOverlay(ulong memoryMb)
-        {
-            if (_overlay == null)
-            {
-                return;
-            }
             try
             {
-                // slow = frames over 34 ms in the last second; worst = the longest frame
-                _overlayText.Text = $"{_frames} fps   slow {_slowFrames}   worst {_worstMs:0} ms   {memoryMb} MB"
-                    + (Clock.Elapsed.TotalMilliseconds < _markShownUntilMs ? "   F12 MARKED" : "");
-                _overlay.VerticalOffset = Math.Max(0, Window.Current.Bounds.Height - 32);
+                if (_markPopup == null)
+                {
+                    _markPopup = new Popup
+                    {
+                        IsHitTestVisible = false,
+                        HorizontalOffset = 8,
+                        Child = new Border
+                        {
+                            Background = new SolidColorBrush(Color.FromArgb(0xC0, 0, 0, 0)),
+                            Padding = new Thickness(6, 3, 6, 3),
+                            IsHitTestVisible = false,
+                            Child = new TextBlock
+                            {
+                                Text = "F12 已標記",
+                                FontSize = 13,
+                                Foreground = new SolidColorBrush(Colors.White),
+                                IsHitTestVisible = false
+                            }
+                        }
+                    };
+                    _markTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
+                    _markTimer.Tick += (s, e) =>
+                    {
+                        _markTimer.Stop();
+                        _markPopup.IsOpen = false;
+                    };
+                }
+                _markPopup.VerticalOffset = Math.Max(0, Window.Current.Bounds.Height - 32);
+                _markPopup.IsOpen = true;
+                _markTimer.Stop();
+                _markTimer.Start();
             }
             catch
             {

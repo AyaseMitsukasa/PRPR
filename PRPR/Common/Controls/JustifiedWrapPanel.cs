@@ -426,8 +426,10 @@ namespace PRPR.Common.Controls
 
             var oldFirst = FirstActive;
             var oldLast = LastActive;
-            var keepTop = activeTop - visibleHeight;
-            var keepBottom = activeBottom + visibleHeight;
+            // diag.txt keep=off: recycle as soon as cells leave the active range, as upstream did
+            var keepExtra = PRPR.Common.Diagnostics.KeepExtraScreen ? visibleHeight : 0;
+            var keepTop = activeTop - keepExtra;
+            var keepBottom = activeBottom + keepExtra;
 
             var rows = GetLayoutRows(parentWidth);
             if (rows.Count > 0)
