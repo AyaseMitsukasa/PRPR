@@ -19,8 +19,8 @@ namespace PRPR.Common
     /// the default (the normal behaviour of the app).
     ///   thumb=sample|preview|original  which file the list thumbnails use; original = the sample up to 450 KB, else the preview, as upstream (default sample)
     ///   leakfix=on|off            detach the old image page view model from the post list (default on)
-    ///   keep=on|off               keep list cells one more screen each way before recycling them, or recycle them
-    ///                             as soon as they leave the active range, as upstream did (default on)
+    ///   keep=off|on               recycle list cells as soon as they leave the active range, as upstream did, or keep
+    ///                             them one more screen each way (default off: more late UI frames and memory for 8% fewer reloads)
     ///   frametimer=on|off         log frame times and memory to LocalState\frames.log (default off)
     ///   eventlog=on|off           log timestamped list events (realize, load more, slow UI frames, page changes,
     ///                             memory each second, F12 marks) to LocalState\events.log (default off)
@@ -62,7 +62,7 @@ namespace PRPR.Common
 
         public static bool SmoothWheel => Get("wheel", "native") == "smooth";
 
-        public static bool KeepExtraScreen => Get("keep", "on") != "off";
+        public static bool KeepExtraScreen => Get("keep", "off") == "on";
 
         public static bool LeakFix => Get("leakfix", "on") != "off";
 
@@ -164,7 +164,7 @@ namespace PRPR.Common
 
             if (_logFrames)
             {
-                PendingLines.Add($"# {DateTime.Now:yyyy-MM-dd HH:mm:ss} thumb={ThumbnailSource} keep={Get("keep", "on")} leakfix={Get("leakfix", "on")}");
+                PendingLines.Add($"# {DateTime.Now:yyyy-MM-dd HH:mm:ss} thumb={ThumbnailSource} keep={Get("keep", "off")} leakfix={Get("leakfix", "on")}");
             }
             if (EventLogOn)
             {

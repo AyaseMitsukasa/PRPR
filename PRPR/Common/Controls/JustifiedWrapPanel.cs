@@ -1,4 +1,4 @@
-using PRPR.Common.Models;
+﻿using PRPR.Common.Models;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -426,7 +426,7 @@ namespace PRPR.Common.Controls
 
             var oldFirst = FirstActive;
             var oldLast = LastActive;
-            // diag.txt keep=off: recycle as soon as cells leave the active range, as upstream did
+            // diag.txt keep=on: keep cells one more screen each way before recycling them
             var keepExtra = PRPR.Common.Diagnostics.KeepExtraScreen ? visibleHeight : 0;
             var keepTop = activeTop - keepExtra;
             var keepBottom = activeBottom + keepExtra;
