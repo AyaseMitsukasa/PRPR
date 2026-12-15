@@ -110,18 +110,18 @@ namespace PRPR.BooruViewer.Views
         private async void SyncTags_Click(object sender, RoutedEventArgs e)
         {
             SyncTagsButton.IsEnabled = false;
-            SyncStatusText.Text = "正在同步...";
+            SyncStatusText.Text = PRPR.Common.Localized.Get("BooruSettingPage", "SyncStatusSyncing");
             try
             {
                 var repo = TagTranslationRepository.Instance;
                 await repo.EnsureLoadedAsync();
                 var svc = new TagSyncService(repo);
                 var count = await svc.DownloadAsync();
-                SyncStatusText.Text = $"同步完成，共 {count} 条";
+                SyncStatusText.Text = string.Format(PRPR.Common.Localized.Get("BooruSettingPage", "SyncStatusSynced"), count);
             }
             catch (Exception ex)
             {
-                SyncStatusText.Text = $"同步失败: {ex.Message}";
+                SyncStatusText.Text = string.Format(PRPR.Common.Localized.Get("BooruSettingPage", "SyncStatusSyncFailed"), ex.Message);
             }
             finally
             {
@@ -132,7 +132,7 @@ namespace PRPR.BooruViewer.Views
         private async void UploadTags_Click(object sender, RoutedEventArgs e)
         {
             UploadTagsButton.IsEnabled = false;
-            SyncStatusText.Text = "正在上传...";
+            SyncStatusText.Text = PRPR.Common.Localized.Get("BooruSettingPage", "SyncStatusUploading");
             try
             {
                 var pat = YandeSettings.Current.GitHubPat;
@@ -144,7 +144,7 @@ namespace PRPR.BooruViewer.Views
             }
             catch (Exception ex)
             {
-                SyncStatusText.Text = $"上传失败: {ex.Message}";
+                SyncStatusText.Text = string.Format(PRPR.Common.Localized.Get("BooruSettingPage", "SyncStatusUploadFailed"), ex.Message);
             }
             finally
             {
@@ -182,10 +182,10 @@ namespace PRPR.BooruViewer.Views
             var inputBox = new TextBox { PlaceholderText = "GitHub Personal Access Token" };
             var dialog = new ContentDialog
             {
-                Title = "输入 PAT",
+                Title = PRPR.Common.Localized.Get("BooruSettingPage", "DialogPatTitle"),
                 Content = inputBox,
-                PrimaryButtonText = "确定",
-                CloseButtonText = "取消",
+                PrimaryButtonText = PRPR.Common.Localized.Get("BooruSettingPage", "DialogOk"),
+                CloseButtonText = PRPR.Common.Localized.Get("BooruSettingPage", "DialogCancel"),
             };
             var result = await dialog.ShowAsync();
             if (result == ContentDialogResult.Primary && !string.IsNullOrWhiteSpace(inputBox.Text))

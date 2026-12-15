@@ -231,4 +231,94 @@
   <data name="ToggleSwitchDownloadPath.Header" xml:space="preserve">
     <value>Save downloaded images to a fixed location</value>
   </data>
+  <data name="ToggleSwitchBuiltInHosts.Header" xml:space="preserve">
+    <value>Use built-in hosts</value>
+  </data>
+  <data name="TextBlockTagTranslation.Text" xml:space="preserve">
+    <value>Tag translations</value>
+  </data>
+  <data name="ButtonSyncTags.Content" xml:space="preserve">
+    <value>Sync tag translations now</value>
+  </data>
+  <data name="ToggleSwitchAutoSyncTags.Header" xml:space="preserve">
+    <value>Sync automatically</value>
+  </data>
+  <data name="TextBlockAutoSyncTags.Text" xml:space="preserve">
+    <value>Sync tag translations when the app starts</value>
+  </data>
+  <data name="ButtonUploadTags.Content" xml:space="preserve">
+    <value>Upload all tag translations</value>
+  </data>
+  <data name="TextBlockGeneralSettingsHeader.Text" xml:space="preserve">
+    <value>General settings</value>
+  </data>
+  <data name="TextBlockSortHeader.Text" xml:space="preserve">
+    <value>Sort</value>
+  </data>
+  <data name="TextBlockTimeRangeHeader.Text" xml:space="preserve">
+    <value>Time range</value>
+  </data>
+  <data name="RadioButtonSortTime.Content" xml:space="preserve">
+    <value>By date</value>
+  </data>
+  <data name="RadioButtonSortScore.Content" xml:space="preserve">
+    <value>By score</value>
+  </data>
+  <data name="RadioButtonTimeAll.Content" xml:space="preserve">
+    <value>Any time</value>
+  </data>
+  <data name="RadioButtonTimeToday.Content" xml:space="preserve">
+    <value>Today</value>
+  </data>
+  <data name="RadioButtonTimeWeek.Content" xml:space="preserve">
+    <value>This week</value>
+  </data>
+  <data name="RadioButtonTimeMonth.Content" xml:space="preserve">
+    <value>This month</value>
+  </data>
+  <data name="RadioButtonTimeYear.Content" xml:space="preserve">
+    <value>This year</value>
+  </data>
+  <data name="AutoSuggestBoxBlacklist.Header" xml:space="preserve">
+    <value>Blacklisted tags</value>
+  </data>
+  <data name="AutoSuggestBoxBlacklist.PlaceholderText" xml:space="preserve">
+    <value>Separate tags with spaces</value>
+  </data>
+  <data name="AutoSuggestBoxTags.Header" xml:space="preserve">
+    <value>Search tags</value>
+  </data>
+  <data name="SyncStatusSyncing" xml:space="preserve">
+    <value>Syncing...</value>
+  </data>
+  <data name="SyncStatusSynced" xml:space="preserve">
+    <value>Synced, {0} entries</value>
+  </data>
+  <data name="SyncStatusSyncFailed" xml:space="preserve">
+    <value>Sync failed: {0}</value>
+  </data>
+  <data name="SyncStatusUploading" xml:space="preserve">
+    <value>Uploading...</value>
+  </data>
+  <data name="SyncStatusUploaded" xml:space="preserve">
+    <value>Uploaded, {0} entries</value>
+  </data>
+  <data name="SyncStatusUploadFailed" xml:space="preserve">
+    <value>Upload failed: {0}</value>
+  </data>
+  <data name="SyncAllSourcesFailed" xml:space="preserve">
+    <value>Every download source failed:</value>
+  </data>
+  <data name="SyncUploadHttpFailed" xml:space="preserve">
+    <value>Upload failed: HTTP {0}</value>
+  </data>
+  <data name="DialogPatTitle" xml:space="preserve">
+    <value>Enter PAT</value>
+  </data>
+  <data name="DialogOk" xml:space="preserve">
+    <value>OK</value>
+  </data>
+  <data name="DialogCancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
 </root>

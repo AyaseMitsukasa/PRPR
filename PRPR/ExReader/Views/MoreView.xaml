@@ -37,9 +37,9 @@
                 
                 
                 <!--<Button Content="Sign in"/>-->
-                <Button Content="登出" Click="Button_Click" HorizontalAlignment="Center"/>
+                <Button x:Uid="/ExHomePage/MoreButtonLogout" Content="登出" Click="Button_Click" HorizontalAlignment="Center"/>
 
-                <ToggleSwitch Header="右向左翻頁" IsOn="{Binding StartFromRightToLeft, Source={StaticResource ExSettings}, Mode=TwoWay}"/>
+                <ToggleSwitch x:Uid="/ExHomePage/MoreToggleSwitchRightToLeft" Header="右向左翻頁" IsOn="{Binding StartFromRightToLeft, Source={StaticResource ExSettings}, Mode=TwoWay}"/>
             </StackPanel>
         </ScrollViewer>
     </Grid>

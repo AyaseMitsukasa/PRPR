@@ -130,12 +130,12 @@
     <value>查看更新日誌</value>
   </data>
   <data name="TextBlockSourceCode.Text" xml:space="preserve">
-    <value>源碼：</value>
+    <value>原始碼：</value>
   </data>
   <data name="TextBlockTip.Text" xml:space="preserve">
-    <value>應用值得多少，由您的打賞決定：</value>
+    <value>這個程式值多少，由你的打賞決定：</value>
   </data>
   <data name="TextBlockVersion.Text" xml:space="preserve">
-    <value>當前版本：</value>
+    <value>目前版本：</value>
   </data>
 </root>

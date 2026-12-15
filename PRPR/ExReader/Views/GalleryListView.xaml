@@ -43,7 +43,7 @@
 
                 <ListViewItem HorizontalContentAlignment="Stretch" Tapped="MinRatingFlyoutItem_Tapped">
                     <Grid>
-                        <TextBlock Text="評分下限" VerticalAlignment="Center"/>
+                        <TextBlock x:Uid="/ExGalleryListView/TextBlockMinRating" Text="評分下限" VerticalAlignment="Center"/>
                         <FontIcon HorizontalAlignment="Right"
                                   Glyph="&#xE0E3;"
                                   FontFamily="{ThemeResource SymbolThemeFontFamily}"
@@ -58,7 +58,7 @@
 
                 <ListViewItem HorizontalContentAlignment="Stretch" Tapped="CategoryFlyoutItem_Tapped">
                     <Grid>
-                        <TextBlock Text="分類" VerticalAlignment="Center"/>
+                        <TextBlock x:Uid="/ExGalleryListView/TextBlockCategory" Text="分類" VerticalAlignment="Center"/>
                         <FontIcon HorizontalAlignment="Right"
                                   Glyph="&#xE0E3;"
                                   FontFamily="{ThemeResource SymbolThemeFontFamily}"
@@ -73,7 +73,7 @@
 
                 <ListViewItem HorizontalContentAlignment="Stretch" Tapped="LanguageFlyoutItem_Tapped">
                     <Grid>
-                        <TextBlock Text="排除語言(暫時失效)" VerticalAlignment="Center"/>
+                        <TextBlock x:Uid="/ExGalleryListView/TextBlockExcludeLanguageDisabled" Text="排除語言(暫時失效)" VerticalAlignment="Center"/>
                         <FontIcon HorizontalAlignment="Right"
                                   Glyph="&#xE0E3;"
                                   FontFamily="{ThemeResource SymbolThemeFontFamily}"
@@ -102,7 +102,7 @@
 
                 <ListViewItem HorizontalContentAlignment="Stretch" Tapped="FilterReturnItem_Tapped" Margin="-12,0">
                     <Grid>
-                        <TextBlock Margin="36,0,0,0" Text="評分下限" VerticalAlignment="Center"/>
+                        <TextBlock x:Uid="/ExGalleryListView/TextBlockMinRating" Margin="36,0,0,0" Text="評分下限" VerticalAlignment="Center"/>
                         <FontIcon HorizontalAlignment="Left"
                                   Glyph="&#xE0E2;"
                                   FontFamily="{ThemeResource SymbolThemeFontFamily}"
@@ -216,7 +216,7 @@
 
                 <ListViewItem HorizontalContentAlignment="Stretch" Tapped="FilterReturnItem_Tapped" Margin="-12,0">
                     <Grid>
-                        <TextBlock Margin="36,0,0,0" Text="排除語言" VerticalAlignment="Center"/>
+                        <TextBlock x:Uid="/ExGalleryListView/TextBlockExcludeLanguage" Margin="36,0,0,0" Text="排除語言" VerticalAlignment="Center"/>
                         <FontIcon HorizontalAlignment="Left"
                                   Glyph="&#xE0E2;"
                                   FontFamily="{ThemeResource SymbolThemeFontFamily}"

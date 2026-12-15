@@ -231,4 +231,94 @@
   <data name="ToggleSwitchDownloadPath.Header" xml:space="preserve">
     <value>下载时使用指定路径</value>
   </data>
+  <data name="ToggleSwitchBuiltInHosts.Header" xml:space="preserve">
+    <value>使用内置 Hosts</value>
+  </data>
+  <data name="TextBlockTagTranslation.Text" xml:space="preserve">
+    <value>标签翻译</value>
+  </data>
+  <data name="ButtonSyncTags.Content" xml:space="preserve">
+    <value>手动同步标签翻译</value>
+  </data>
+  <data name="ToggleSwitchAutoSyncTags.Header" xml:space="preserve">
+    <value>自动同步</value>
+  </data>
+  <data name="TextBlockAutoSyncTags.Text" xml:space="preserve">
+    <value>启动时自动同步标签翻译</value>
+  </data>
+  <data name="ButtonUploadTags.Content" xml:space="preserve">
+    <value>上传所有标签翻译</value>
+  </data>
+  <data name="TextBlockGeneralSettingsHeader.Text" xml:space="preserve">
+    <value>常规设置</value>
+  </data>
+  <data name="TextBlockSortHeader.Text" xml:space="preserve">
+    <value>排序</value>
+  </data>
+  <data name="TextBlockTimeRangeHeader.Text" xml:space="preserve">
+    <value>时间范围</value>
+  </data>
+  <data name="RadioButtonSortTime.Content" xml:space="preserve">
+    <value>按时间</value>
+  </data>
+  <data name="RadioButtonSortScore.Content" xml:space="preserve">
+    <value>按评分</value>
+  </data>
+  <data name="RadioButtonTimeAll.Content" xml:space="preserve">
+    <value>不限</value>
+  </data>
+  <data name="RadioButtonTimeToday.Content" xml:space="preserve">
+    <value>今天</value>
+  </data>
+  <data name="RadioButtonTimeWeek.Content" xml:space="preserve">
+    <value>本周</value>
+  </data>
+  <data name="RadioButtonTimeMonth.Content" xml:space="preserve">
+    <value>本月</value>
+  </data>
+  <data name="RadioButtonTimeYear.Content" xml:space="preserve">
+    <value>今年</value>
+  </data>
+  <data name="AutoSuggestBoxBlacklist.Header" xml:space="preserve">
+    <value>黑名单标签</value>
+  </data>
+  <data name="AutoSuggestBoxBlacklist.PlaceholderText" xml:space="preserve">
+    <value>用空格分隔标签</value>
+  </data>
+  <data name="AutoSuggestBoxTags.Header" xml:space="preserve">
+    <value>搜索标签</value>
+  </data>
+  <data name="SyncStatusSyncing" xml:space="preserve">
+    <value>正在同步...</value>
+  </data>
+  <data name="SyncStatusSynced" xml:space="preserve">
+    <value>同步完成，共 {0} 条</value>
+  </data>
+  <data name="SyncStatusSyncFailed" xml:space="preserve">
+    <value>同步失败: {0}</value>
+  </data>
+  <data name="SyncStatusUploading" xml:space="preserve">
+    <value>正在上传...</value>
+  </data>
+  <data name="SyncStatusUploaded" xml:space="preserve">
+    <value>上传成功，共 {0} 条</value>
+  </data>
+  <data name="SyncStatusUploadFailed" xml:space="preserve">
+    <value>上传失败: {0}</value>
+  </data>
+  <data name="SyncAllSourcesFailed" xml:space="preserve">
+    <value>所有下载源均失败:</value>
+  </data>
+  <data name="SyncUploadHttpFailed" xml:space="preserve">
+    <value>上传失败: HTTP {0}</value>
+  </data>
+  <data name="DialogPatTitle" xml:space="preserve">
+    <value>输入 PAT</value>
+  </data>
+  <data name="DialogOk" xml:space="preserve">
+    <value>确定</value>
+  </data>
+  <data name="DialogCancel" xml:space="preserve">
+    <value>取消</value>
+  </data>
 </root>

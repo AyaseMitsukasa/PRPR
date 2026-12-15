@@ -38,11 +38,11 @@
             <Button Style="{StaticResource ButtonStyleNoColor}" Margin="2,0" Click="TagButton_Click">
                 <Button.ContextFlyout>
                     <MenuFlyout>
-                        <MenuFlyoutItem Text="设为壁纸搜索标签" Click="SetWpSearchTag_Click"/>
-                        <MenuFlyoutItem Text="设为锁屏搜索标签" Click="SetLsSearchTag_Click"/>
-                        <MenuFlyoutItem Text="设为壁纸黑名单标签" Click="SetWpBlacklistTag_Click"/>
-                        <MenuFlyoutItem Text="设为锁屏黑名单标签" Click="SetLsBlacklistTag_Click"/>
-                        <MenuFlyoutItem Text="翻译或备注" Click="TranslateTag_Click"/>
+                        <MenuFlyoutItem x:Uid="/BooruImagePage/MenuFlyoutItemWallpaperSearchTag" Text="设为壁纸搜索标签" Click="SetWpSearchTag_Click"/>
+                        <MenuFlyoutItem x:Uid="/BooruImagePage/MenuFlyoutItemLockScreenSearchTag" Text="设为锁屏搜索标签" Click="SetLsSearchTag_Click"/>
+                        <MenuFlyoutItem x:Uid="/BooruImagePage/MenuFlyoutItemWallpaperBlacklistTag" Text="设为壁纸黑名单标签" Click="SetWpBlacklistTag_Click"/>
+                        <MenuFlyoutItem x:Uid="/BooruImagePage/MenuFlyoutItemLockScreenBlacklistTag" Text="设为锁屏黑名单标签" Click="SetLsBlacklistTag_Click"/>
+                        <MenuFlyoutItem x:Uid="/BooruImagePage/MenuFlyoutItemTranslateTag" Text="翻译或备注" Click="TranslateTag_Click"/>
                     </MenuFlyout>
                 </Button.ContextFlyout>
                 <StackPanel Padding="4" Orientation="Horizontal" Margin="0,2">

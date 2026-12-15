@@ -124,7 +124,7 @@
     <value>畫師CG</value>
   </data>
   <data name="TextBlockCategoryAsianPorn.Text" xml:space="preserve">
-    <value>亞洲成人 (已淘汰)</value>
+    <value>亞洲成人（已停用）</value>
   </data>
   <data name="TextBlockCategoryCosplay.Text" xml:space="preserve">
     <value>Cosplay</value>
@@ -149,5 +149,17 @@
   </data>
   <data name="TextBlockCategoryWestern.Text" xml:space="preserve">
     <value>歐美</value>
+  </data>
+  <data name="TextBlockMinRating.Text" xml:space="preserve">
+    <value>最低評分</value>
+  </data>
+  <data name="TextBlockCategory.Text" xml:space="preserve">
+    <value>分類</value>
+  </data>
+  <data name="TextBlockExcludeLanguageDisabled.Text" xml:space="preserve">
+    <value>排除語言（暫時無效）</value>
+  </data>
+  <data name="TextBlockExcludeLanguage.Text" xml:space="preserve">
+    <value>排除語言</value>
   </data>
 </root>

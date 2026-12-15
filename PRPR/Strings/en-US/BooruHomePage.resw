@@ -235,4 +235,55 @@
   <data name="ToggleSwitchAllowHidden.Header" xml:space="preserve">
     <value>Show hidden images</value>
   </data>
+  <data name="AutoSuggestBoxBlacklist.Header" xml:space="preserve">
+    <value>Blacklisted tags</value>
+  </data>
+  <data name="AutoSuggestBoxBlacklist.PlaceholderText" xml:space="preserve">
+    <value>Separate tags with spaces</value>
+  </data>
+  <data name="CheckBoxFilterHorizontal.Content" xml:space="preserve">
+    <value>Landscape</value>
+  </data>
+  <data name="CheckBoxFilterVertical.Content" xml:space="preserve">
+    <value>Portrait</value>
+  </data>
+  <data name="CheckBoxFilterAllowHidden.Content" xml:space="preserve">
+    <value>Hidden posts</value>
+  </data>
+  <data name="CheckBoxFilterAllowHeld.Content" xml:space="preserve">
+    <value>Pending posts</value>
+  </data>
+  <data name="TextBlockSortHeader.Text" xml:space="preserve">
+    <value>Sort</value>
+  </data>
+  <data name="RadioButtonSortTime.Content" xml:space="preserve">
+    <value>By date</value>
+  </data>
+  <data name="RadioButtonSortScore.Content" xml:space="preserve">
+    <value>By score</value>
+  </data>
+  <data name="TextBlockTimeRangeHeader.Text" xml:space="preserve">
+    <value>Time range</value>
+  </data>
+  <data name="RadioButtonTimeAll.Content" xml:space="preserve">
+    <value>Any time</value>
+  </data>
+  <data name="RadioButtonTimeToday.Content" xml:space="preserve">
+    <value>Today</value>
+  </data>
+  <data name="RadioButtonTimeWeek.Content" xml:space="preserve">
+    <value>This week</value>
+  </data>
+  <data name="RadioButtonTimeMonth.Content" xml:space="preserve">
+    <value>This month</value>
+  </data>
+  <data name="RadioButtonTimeYear.Content" xml:space="preserve">
+    <value>This year</value>
+  </data>
+  <data name="TextBlockMainFilterItem.Text" xml:space="preserve">
+    <value>Main filter</value>
+  </data>
+  <data name="StackPanelHeaderSetting.Tag" xml:space="preserve">
+    <value>More</value>
+  </data>
 </root>

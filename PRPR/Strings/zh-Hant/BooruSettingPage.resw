@@ -118,49 +118,49 @@
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
   <data name="ButtonChangePath.Content" xml:space="preserve">
-    <value>更改路徑</value>
+    <value>更改位置</value>
   </data>
   <data name="ButtonManualUpdate.Content" xml:space="preserve">
-    <value>手動刷新</value>
+    <value>立即更新</value>
   </data>
   <data name="ButtonResetTile.Content" xml:space="preserve">
     <value>重設</value>
   </data>
   <data name="CheckBoxMeteredNetwork.Content" xml:space="preserve">
-    <value>在付費網絡下也自動刷新</value>
+    <value>使用按用量收費的網絡時都自動更新</value>
   </data>
   <data name="ComboBoxCropMethod.Header" xml:space="preserve">
-    <value>自動剪裁</value>
+    <value>自動裁剪</value>
   </data>
   <data name="ComboBoxItemCropCenter.Content" xml:space="preserve">
     <value>置中</value>
   </data>
   <data name="ComboBoxItemCropCenter.Tag" xml:space="preserve">
-    <value>原圖太高時去掉上下兩側；原圖太寬時去掉左右兩側。適用於純風景圖標籤(例如landscape)</value>
+    <value>原圖太高時裁走上下兩邊；原圖太闊時裁走左右兩邊。適合純風景標籤（例如 landscape）</value>
   </data>
   <data name="ComboBoxItemCropDisabled.Content" xml:space="preserve">
-    <value>無剪裁</value>
+    <value>不裁剪</value>
   </data>
   <data name="ComboBoxItemCropDisabled.Tag" xml:space="preserve">
-    <value>應用不預先剪裁原圖並由系統決定顯示效果。適合經常旋轉屏幕的平板用戶。也適合同時使用不同長闊比的多屏台式機用戶</value>
+    <value>程式不會預先裁剪原圖，由系統決定顯示效果。適合經常轉動螢幕的平板電腦用戶，亦適合同時用幾個不同長闊比螢幕的桌上電腦用戶</value>
   </data>
   <data name="ComboBoxItemCropLargestFace.Content" xml:space="preserve">
     <value>最大的臉</value>
   </data>
   <data name="ComboBoxItemCropLargestFace.Tag" xml:space="preserve">
-    <value>剪裁時盡量環繞圖中最大臉蛋。辨識不到動漫臉蛋時等於頂部置中。適用於人物標籤(例如aisaka_taiga)</value>
+    <value>裁剪時盡量圍住圖中最大的臉。認不到動漫臉時等同頂部置中。適合人物標籤（例如 aisaka_taiga）</value>
   </data>
   <data name="ComboBoxItemCropMostFaces.Content" xml:space="preserve">
     <value>最多的臉</value>
   </data>
   <data name="ComboBoxItemCropMostFaces.Tag" xml:space="preserve">
-    <value>剪裁時盡量保留圖中最多臉蛋，避免合照時出現臉蛋被剪去一半的情況。辨識不到動漫臉蛋時等於頂部置中。適用於動漫作品標籤(例如k-on!)</value>
+    <value>裁剪時盡量保留最多的臉，避免合照時有臉被裁走一半。認不到動漫臉時等同頂部置中。適合作品標籤（例如 k-on!）</value>
   </data>
   <data name="ComboBoxItemCropTopCenter.Content" xml:space="preserve">
     <value>頂部置中</value>
   </data>
   <data name="ComboBoxItemCropTopCenter.Tag" xml:space="preserve">
-    <value>原圖太高時去掉底部；原圖太寬時去掉左右兩側。適用於臉蛋辨識經常認錯東西的場合(例如bikini)</value>
+    <value>原圖太高時裁走底部；原圖太闊時裁走左右兩邊。適合臉部辨識經常認錯的情況（例如 bikini）</value>
   </data>
   <data name="ComboBoxItemImageQualityHigh.Content" xml:space="preserve">
     <value>高</value>
@@ -169,40 +169,40 @@
     <value>中</value>
   </data>
   <data name="ComboBoxQuality.Header" xml:space="preserve">
-    <value>圖片質量</value>
+    <value>圖片質素</value>
   </data>
   <data name="ComboBoxTheme.Header" xml:space="preserve">
-    <value>應用主題</value>
+    <value>程式主題</value>
   </data>
   <data name="TextBlockExperimental.Text" xml:space="preserve">
-    <value>此設置仍處於測驗階段。 它可能未經完整測試。如有更改，恕不另行通知。 使用此實驗性功能可能會導致應用程序意外行為和閃退。 最壞情況下可能需要重新安裝應用。</value>
+    <value>這項設定仍在測試階段，未經完整測試，日後可能會更改而不另行通知。使用這項實驗功能可能令程式出現異常甚至閃退，最壞情況下要重新安裝程式。</value>
   </data>
   <data name="TextBlockFilter.Text" xml:space="preserve">
-    <value>過濾</value>
+    <value>篩選</value>
   </data>
   <data name="TextBlockLiveTileIcons.Text" xml:space="preserve">
-    <value>磁貼動態動漫頭像</value>
+    <value>動態磚動漫頭像</value>
   </data>
   <data name="TextBlockMinute.Text" xml:space="preserve">
     <value>分鐘</value>
   </data>
   <data name="TextBlockRandom.Text" xml:space="preserve">
-    <value>如果您要搜的標籤經常沒有新圖片上傳，您可以選擇隨機洗牌最新的數張圖，這樣不至於長期無法自動更換壁紙</value>
+    <value>如果你搜尋的標籤很少有新圖上載，可以選擇在最新的幾張圖中隨機抽選，以免長時間不能自動更換桌布</value>
   </data>
   <data name="TextBlockRandomFirst.Text" xml:space="preserve">
     <value>隨機選取</value>
   </data>
   <data name="TextBlockRandomResults.Text" xml:space="preserve">
-    <value>個搜索結果</value>
+    <value>個搜尋結果</value>
   </data>
   <data name="TextBlockRecords.Text" xml:space="preserve">
     <value>紀錄</value>
   </data>
   <data name="TextBlockSite.Text" xml:space="preserve">
-    <value>更改主站：它會把你登出目前的主站、清除你的牆紙/鎖屏記錄，然後自動重啟應用並套用新的圖源網站。請注意，konachan只有橫向貼圖，請勿使用本地長寬比過濾器來查找直向貼圖。</value>
+    <value>更改主站：程式會將你登出目前的主站、清除你的桌布及鎖定畫面紀錄，然後自動重新啟動並改用新的圖源網站。請注意，konachan 只有橫向圖片，請勿用本機長闊比篩選來找直向圖片。</value>
   </data>
   <data name="TextBlockTheme.Text" xml:space="preserve">
-    <value>更改主題設置後需要重啟應用才會生效</value>
+    <value>更改主題後要重新啟動程式才會生效</value>
   </data>
   <data name="TextBlockThemeDark.Text" xml:space="preserve">
     <value>暗</value>
@@ -217,18 +217,108 @@
     <value>換圖間隔</value>
   </data>
   <data name="TextBoxTags.Header" xml:space="preserve">
-    <value>搜索標籤</value>
+    <value>搜尋標籤</value>
   </data>
   <data name="ToggleSwitchAutoLiveTile.Header" xml:space="preserve">
-    <value>後台定期自動刷新磁貼</value>
+    <value>在背景定時自動更新動態磚</value>
   </data>
   <data name="ToggleSwitchAutoLockScreen.Header" xml:space="preserve">
-    <value>後台定期自動刷新鎖屏</value>
+    <value>在背景定時自動更新鎖定畫面</value>
   </data>
   <data name="ToggleSwitchAutoWallpaper.Header" xml:space="preserve">
-    <value>後台定期自動刷新壁紙</value>
+    <value>在背景定時自動更新桌布</value>
   </data>
   <data name="ToggleSwitchDownloadPath.Header" xml:space="preserve">
-    <value>下載時使用指定路徑</value>
+    <value>下載時使用指定位置</value>
+  </data>
+  <data name="ToggleSwitchBuiltInHosts.Header" xml:space="preserve">
+    <value>使用內置 Hosts</value>
+  </data>
+  <data name="TextBlockTagTranslation.Text" xml:space="preserve">
+    <value>標籤翻譯</value>
+  </data>
+  <data name="ButtonSyncTags.Content" xml:space="preserve">
+    <value>立即同步標籤翻譯</value>
+  </data>
+  <data name="ToggleSwitchAutoSyncTags.Header" xml:space="preserve">
+    <value>自動同步</value>
+  </data>
+  <data name="TextBlockAutoSyncTags.Text" xml:space="preserve">
+    <value>開啟程式時自動同步標籤翻譯</value>
+  </data>
+  <data name="ButtonUploadTags.Content" xml:space="preserve">
+    <value>上載所有標籤翻譯</value>
+  </data>
+  <data name="TextBlockGeneralSettingsHeader.Text" xml:space="preserve">
+    <value>一般設定</value>
+  </data>
+  <data name="TextBlockSortHeader.Text" xml:space="preserve">
+    <value>排序</value>
+  </data>
+  <data name="TextBlockTimeRangeHeader.Text" xml:space="preserve">
+    <value>時間範圍</value>
+  </data>
+  <data name="RadioButtonSortTime.Content" xml:space="preserve">
+    <value>按時間</value>
+  </data>
+  <data name="RadioButtonSortScore.Content" xml:space="preserve">
+    <value>按評分</value>
+  </data>
+  <data name="RadioButtonTimeAll.Content" xml:space="preserve">
+    <value>不限</value>
+  </data>
+  <data name="RadioButtonTimeToday.Content" xml:space="preserve">
+    <value>今日</value>
+  </data>
+  <data name="RadioButtonTimeWeek.Content" xml:space="preserve">
+    <value>本星期</value>
+  </data>
+  <data name="RadioButtonTimeMonth.Content" xml:space="preserve">
+    <value>本月</value>
+  </data>
+  <data name="RadioButtonTimeYear.Content" xml:space="preserve">
+    <value>今年</value>
+  </data>
+  <data name="AutoSuggestBoxBlacklist.Header" xml:space="preserve">
+    <value>黑名單標籤</value>
+  </data>
+  <data name="AutoSuggestBoxBlacklist.PlaceholderText" xml:space="preserve">
+    <value>標籤之間用空格分隔</value>
+  </data>
+  <data name="AutoSuggestBoxTags.Header" xml:space="preserve">
+    <value>搜尋標籤</value>
+  </data>
+  <data name="SyncStatusSyncing" xml:space="preserve">
+    <value>正在同步……</value>
+  </data>
+  <data name="SyncStatusSynced" xml:space="preserve">
+    <value>同步完成，共 {0} 個</value>
+  </data>
+  <data name="SyncStatusSyncFailed" xml:space="preserve">
+    <value>同步失敗：{0}</value>
+  </data>
+  <data name="SyncStatusUploading" xml:space="preserve">
+    <value>正在上載……</value>
+  </data>
+  <data name="SyncStatusUploaded" xml:space="preserve">
+    <value>上載成功，共 {0} 個</value>
+  </data>
+  <data name="SyncStatusUploadFailed" xml:space="preserve">
+    <value>上載失敗：{0}</value>
+  </data>
+  <data name="SyncAllSourcesFailed" xml:space="preserve">
+    <value>所有下載來源都失敗：</value>
+  </data>
+  <data name="SyncUploadHttpFailed" xml:space="preserve">
+    <value>上載失敗：HTTP {0}</value>
+  </data>
+  <data name="DialogPatTitle" xml:space="preserve">
+    <value>輸入 PAT</value>
+  </data>
+  <data name="DialogOk" xml:space="preserve">
+    <value>確定</value>
+  </data>
+  <data name="DialogCancel" xml:space="preserve">
+    <value>取消</value>
   </data>
 </root>

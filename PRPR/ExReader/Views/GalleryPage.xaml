@@ -40,9 +40,9 @@
 
                 <Button.Flyout>
                     <MenuFlyout>
-                        <MenuFlyoutItem Text="搜索" Click="MenuFlyoutItem_Click"/>
+                        <MenuFlyoutItem x:Uid="/ExHomePage/GalleryMenuSearch" Text="搜索" Click="MenuFlyoutItem_Click"/>
                         <MenuFlyoutSeparator/>
-                        <MenuFlyoutItem Text="複製" Click="MenuFlyoutItem_Click_1"/>
+                        <MenuFlyoutItem x:Uid="/ExHomePage/GalleryMenuCopy" Text="複製" Click="MenuFlyoutItem_Click_1"/>
                     </MenuFlyout>
                 </Button.Flyout>
                 <StackPanel Padding="4" Orientation="Horizontal" Margin="0,2">
@@ -514,24 +514,24 @@
                                       ScrollViewer.VerticalScrollBarVisibility="Hidden">
                             <StackPanel>
 
-                                <TextBlock Text="標題"  Foreground="Gray" Margin="0,24,0,0"/>
+                                <TextBlock x:Uid="/ExHomePage/GalleryTextBlockTitle" Text="標題"  Foreground="Gray" Margin="0,24,0,0"/>
                                 <TextBlock Text="{Binding Gallery.Title}" TextWrapping="Wrap"/>
 
-                                <TextBlock Text="日語標題"  Foreground="Gray" Margin="0,24,0,0"/>
+                                <TextBlock x:Uid="/ExHomePage/GalleryTextBlockJapaneseTitle" Text="日語標題"  Foreground="Gray" Margin="0,24,0,0"/>
                                 <TextBlock Text="{Binding Gallery.JapaneseTitle}" TextWrapping="Wrap"/>
 
-                                <TextBlock Text="評分"  Foreground="Gray" Margin="0,24,0,0"/>
+                                <TextBlock x:Uid="/ExHomePage/GalleryTextBlockRating" Text="評分"  Foreground="Gray" Margin="0,24,0,0"/>
                                 <TextBlock Text="{Binding Gallery.Rating}"/>
 
-                                <TextBlock Text="語言"  Foreground="Gray" Margin="0,24,0,0"/>
+                                <TextBlock x:Uid="/ExHomePage/GalleryTextBlockLanguage" Text="語言"  Foreground="Gray" Margin="0,24,0,0"/>
                                 <HyperlinkButton Click="HyperlinkButton_Click" Padding="0">
                                     <TextBlock Text="{Binding Gallery.Language}"/>
                                 </HyperlinkButton>
 
-                                <TextBlock Text="頁數"  Foreground="Gray" Margin="0,24,0,0"/>
+                                <TextBlock x:Uid="/ExHomePage/GalleryTextBlockPages" Text="頁數"  Foreground="Gray" Margin="0,24,0,0"/>
                                 <TextBlock Text="{Binding Gallery.FileCount}"/>
 
-                                <TextBlock  Text="標籤"  Foreground="Gray" Margin="0,24,0,0"/>
+                                <TextBlock x:Uid="/ExHomePage/GalleryTextBlockTags"  Text="標籤"  Foreground="Gray" Margin="0,24,0,0"/>
                                 <RichTextBlock x:Name="TagsWrapBlock" DataContext="{Binding Gallery.Tags}" 
                                            Margin="0,0,0,20"
                                            Loaded="TagsWrapBlock_Loaded" DataContextChanged="TagsWrapBlock_DataContextChanged" IsTextSelectionEnabled="False"/>
@@ -562,7 +562,7 @@
 
 
                             <ListView.Header>
-                                <TextBlock Text="沒有評論" Margin="6" Visibility="{Binding Gallery.Comments, Converter={StaticResource ZeroCountToVisibliltyConverter}}" />
+                                <TextBlock x:Uid="/ExHomePage/GalleryTextBlockNoComment" Text="沒有評論" Margin="6" Visibility="{Binding Gallery.Comments, Converter={StaticResource ZeroCountToVisibliltyConverter}}" />
                             </ListView.Header>
                             
                             <ListView.ItemTemplate>
@@ -600,7 +600,7 @@
 
                                     <Grid HorizontalAlignment="Stretch" Margin="0,0,12,0">
                                         <StackPanel Orientation="Horizontal">
-                                            <TextBlock Text="您" HorizontalAlignment="Stretch" Style="{StaticResource BaseTextBlockStyle}"/>
+                                            <TextBlock x:Uid="/ExHomePage/GalleryTextBlockYou" Text="您" HorizontalAlignment="Stretch" Style="{StaticResource BaseTextBlockStyle}"/>
                                         </StackPanel>
                                     </Grid>
 
@@ -610,7 +610,7 @@
                                             <ColumnDefinition Width="*"/>
                                             <ColumnDefinition Width="48"/>
                                         </Grid.ColumnDefinitions>
-                                        <TextBox BorderThickness="1" HorizontalAlignment="Stretch" Height="48" PlaceholderText="寫點什麼吧..." TextWrapping="Wrap" Text="{Binding NewComment, Mode=TwoWay}" Margin="0,0,4,0" AcceptsReturn="True"/>
+                                        <TextBox x:Uid="/ExHomePage/GalleryTextBoxComment" BorderThickness="1" HorizontalAlignment="Stretch" Height="48" PlaceholderText="寫點什麼吧..." TextWrapping="Wrap" Text="{Binding NewComment, Mode=TwoWay}" Margin="0,0,4,0" AcceptsReturn="True"/>
 
                                         <Button Width="48" Height="48" HorizontalAlignment="Right" Grid.Column="1" Click="Button_Click_3">
                                             <SymbolIcon Symbol="Send"/>

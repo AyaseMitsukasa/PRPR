@@ -132,4 +132,43 @@
   <data name="TextBlockHeaderFavorite.Text" xml:space="preserve">
     <value>Favorite</value>
   </data>
+  <data name="GalleryMenuSearch.Text" xml:space="preserve">
+    <value>Search</value>
+  </data>
+  <data name="GalleryMenuCopy.Text" xml:space="preserve">
+    <value>Copy</value>
+  </data>
+  <data name="GalleryTextBlockTitle.Text" xml:space="preserve">
+    <value>Title</value>
+  </data>
+  <data name="GalleryTextBlockJapaneseTitle.Text" xml:space="preserve">
+    <value>Japanese title</value>
+  </data>
+  <data name="GalleryTextBlockRating.Text" xml:space="preserve">
+    <value>Rating</value>
+  </data>
+  <data name="GalleryTextBlockLanguage.Text" xml:space="preserve">
+    <value>Language</value>
+  </data>
+  <data name="GalleryTextBlockPages.Text" xml:space="preserve">
+    <value>Pages</value>
+  </data>
+  <data name="GalleryTextBlockTags.Text" xml:space="preserve">
+    <value>Tags</value>
+  </data>
+  <data name="GalleryTextBlockNoComment.Text" xml:space="preserve">
+    <value>No comments</value>
+  </data>
+  <data name="GalleryTextBlockYou.Text" xml:space="preserve">
+    <value>You</value>
+  </data>
+  <data name="GalleryTextBoxComment.PlaceholderText" xml:space="preserve">
+    <value>Write a comment...</value>
+  </data>
+  <data name="MoreButtonLogout.Content" xml:space="preserve">
+    <value>Sign out</value>
+  </data>
+  <data name="MoreToggleSwitchRightToLeft.Header" xml:space="preserve">
+    <value>Turn pages right to left</value>
+  </data>
 </root>

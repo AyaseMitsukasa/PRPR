@@ -118,22 +118,22 @@
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
   <data name="ButtonOpenInBrowser.Content" xml:space="preserve">
-    <value>在瀏覽器中打開</value>
+    <value>在瀏覽器開啟</value>
   </data>
   <data name="TextBlockChildren.Text" xml:space="preserve">
-    <value>搜索相關附属子貼圖</value>
+    <value>搜尋相關的子圖</value>
   </data>
   <data name="TextBlockDownloading.Text" xml:space="preserve">
-    <value>正在下載原圖，請耐心等候</value>
+    <value>正在下載原圖，請稍候</value>
   </data>
   <data name="TextBlockImageSize.Text" xml:space="preserve">
     <value>圖片大小</value>
   </data>
   <data name="TextBlockNoComment.Text" xml:space="preserve">
-    <value>沒有評論</value>
+    <value>暫時未有評論</value>
   </data>
   <data name="TextBlockParent.Text" xml:space="preserve">
-    <value>搜索相關所属母貼圖</value>
+    <value>搜尋相關的母圖</value>
   </data>
   <data name="TextBlockRating.Text" xml:space="preserve">
     <value>評級</value>
@@ -142,12 +142,36 @@
     <value>分數</value>
   </data>
   <data name="TextBlockSource.Text" xml:space="preserve">
-    <value>圖源</value>
+    <value>來源</value>
   </data>
   <data name="TextBlockUploadDate.Text" xml:space="preserve">
-    <value>上傳日期 (UTC)</value>
+    <value>上載日期 (UTC)</value>
   </data>
   <data name="TextBlockUploader.Text" xml:space="preserve">
-    <value>上傳者</value>
+    <value>上載者</value>
+  </data>
+  <data name="MenuFlyoutItemWallpaperSearchTag.Text" xml:space="preserve">
+    <value>設為桌布搜尋標籤</value>
+  </data>
+  <data name="MenuFlyoutItemLockScreenSearchTag.Text" xml:space="preserve">
+    <value>設為鎖定畫面搜尋標籤</value>
+  </data>
+  <data name="MenuFlyoutItemWallpaperBlacklistTag.Text" xml:space="preserve">
+    <value>加入桌布黑名單</value>
+  </data>
+  <data name="MenuFlyoutItemLockScreenBlacklistTag.Text" xml:space="preserve">
+    <value>加入鎖定畫面黑名單</value>
+  </data>
+  <data name="MenuFlyoutItemTranslateTag.Text" xml:space="preserve">
+    <value>翻譯或備註</value>
+  </data>
+  <data name="DialogTranslateTagTitle" xml:space="preserve">
+    <value>翻譯或備註 - {0}</value>
+  </data>
+  <data name="DialogOk" xml:space="preserve">
+    <value>確定</value>
+  </data>
+  <data name="DialogCancel" xml:space="preserve">
+    <value>取消</value>
   </data>
 </root>

@@ -150,4 +150,28 @@
   <data name="TextBlockUploader.Text" xml:space="preserve">
     <value>上传者</value>
   </data>
+  <data name="MenuFlyoutItemWallpaperSearchTag.Text" xml:space="preserve">
+    <value>设为壁纸搜索标签</value>
+  </data>
+  <data name="MenuFlyoutItemLockScreenSearchTag.Text" xml:space="preserve">
+    <value>设为锁屏搜索标签</value>
+  </data>
+  <data name="MenuFlyoutItemWallpaperBlacklistTag.Text" xml:space="preserve">
+    <value>设为壁纸黑名单标签</value>
+  </data>
+  <data name="MenuFlyoutItemLockScreenBlacklistTag.Text" xml:space="preserve">
+    <value>设为锁屏黑名单标签</value>
+  </data>
+  <data name="MenuFlyoutItemTranslateTag.Text" xml:space="preserve">
+    <value>翻译或备注</value>
+  </data>
+  <data name="DialogTranslateTagTitle" xml:space="preserve">
+    <value>翻译或备注 - {0}</value>
+  </data>
+  <data name="DialogOk" xml:space="preserve">
+    <value>确定</value>
+  </data>
+  <data name="DialogCancel" xml:space="preserve">
+    <value>取消</value>
+  </data>
 </root>

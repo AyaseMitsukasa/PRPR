@@ -150,4 +150,28 @@
   <data name="TextBlockUploader.Text" xml:space="preserve">
     <value>Uploader</value>
   </data>
+  <data name="MenuFlyoutItemWallpaperSearchTag.Text" xml:space="preserve">
+    <value>Use as wallpaper search tag</value>
+  </data>
+  <data name="MenuFlyoutItemLockScreenSearchTag.Text" xml:space="preserve">
+    <value>Use as lock screen search tag</value>
+  </data>
+  <data name="MenuFlyoutItemWallpaperBlacklistTag.Text" xml:space="preserve">
+    <value>Add to wallpaper blacklist</value>
+  </data>
+  <data name="MenuFlyoutItemLockScreenBlacklistTag.Text" xml:space="preserve">
+    <value>Add to lock screen blacklist</value>
+  </data>
+  <data name="MenuFlyoutItemTranslateTag.Text" xml:space="preserve">
+    <value>Translate or add a note</value>
+  </data>
+  <data name="DialogTranslateTagTitle" xml:space="preserve">
+    <value>Translate or add a note - {0}</value>
+  </data>
+  <data name="DialogOk" xml:space="preserve">
+    <value>OK</value>
+  </data>
+  <data name="DialogCancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
 </root>

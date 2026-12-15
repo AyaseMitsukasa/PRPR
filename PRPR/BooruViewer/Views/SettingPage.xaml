@@ -36,21 +36,21 @@
                 <Border BorderThickness="0,1,0,0" Margin="0,12" BorderBrush="Gray"/>
 
 
-                <ToggleSwitch Header="使用内置 Hosts" 
+                <ToggleSwitch x:Uid="/BooruSettingPage/ToggleSwitchBuiltInHosts" Header="使用内置 Hosts" 
                               IsOn="{Binding UseBuiltInHosts, Source={StaticResource YandeSettings}, Mode=TwoWay}"/>
 
                 <Border BorderThickness="0,1,0,0" Margin="0,12" BorderBrush="Gray"/>
 
-                <TextBlock Text="标签翻译" Style="{ThemeResource SubtitleTextBlockStyle}" Margin="0,0,0,8"/>
+                <TextBlock x:Uid="/BooruSettingPage/TextBlockTagTranslation" Text="标签翻译" Style="{ThemeResource SubtitleTextBlockStyle}" Margin="0,0,0,8"/>
 
-                <Button x:Name="SyncTagsButton" Content="手动同步标签翻译" Click="SyncTags_Click" Margin="0,4"/>
+                <Button x:Uid="/BooruSettingPage/ButtonSyncTags" x:Name="SyncTagsButton" Content="手动同步标签翻译" Click="SyncTags_Click" Margin="0,4"/>
                 <TextBlock x:Name="SyncStatusText" TextWrapping="Wrap" Margin="0,4,0,0" Foreground="Gray"/>
 
-                <ToggleSwitch Header="自动同步" Margin="0,8,0,0"
+                <ToggleSwitch x:Uid="/BooruSettingPage/ToggleSwitchAutoSyncTags" Header="自动同步" Margin="0,8,0,0"
                               IsOn="{Binding AutoSyncTags, Source={StaticResource YandeSettings}, Mode=TwoWay}"/>
-                <TextBlock Text="启动时自动同步标签翻译" Foreground="Gray" TextWrapping="Wrap" Margin="0,0,0,0"/>
+                <TextBlock x:Uid="/BooruSettingPage/TextBlockAutoSyncTags" Text="启动时自动同步标签翻译" Foreground="Gray" TextWrapping="Wrap" Margin="0,0,0,0"/>
 
-                <Button x:Name="UploadTagsButton" Content="上传所有标签翻译" Click="UploadTags_Click" 
+                <Button x:Uid="/BooruSettingPage/ButtonUploadTags" x:Name="UploadTagsButton" Content="上传所有标签翻译" Click="UploadTags_Click" 
                         Margin="0,8" Visibility="Collapsed"/>
 
                 <Border BorderThickness="0,1,0,0" Margin="0,12" BorderBrush="Gray"/>
@@ -84,7 +84,7 @@
                     <SolidColorBrush Color="{ThemeResource SystemAltMediumHighColor}"/>
                 </Rectangle.Fill>
             </CU:Rectangle>
-            <TextBlock x:Name="CurrentHeaderTextBlock" Style="{ThemeResource PageTitleTextBlockStyle}" Text="常规设置" PointerPressed="HeaderPointerPressed"/>
+            <TextBlock x:Uid="/BooruSettingPage/TextBlockGeneralSettingsHeader" x:Name="CurrentHeaderTextBlock" Style="{ThemeResource PageTitleTextBlockStyle}" Text="常规设置" PointerPressed="HeaderPointerPressed"/>
         </Grid>
     </Grid>
 </Page>

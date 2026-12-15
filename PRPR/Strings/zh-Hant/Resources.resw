@@ -124,6 +124,6 @@
     <value>舔圖貓</value>
   </data>
   <data name="ButtonFullScreen.ToolTipService.ToolTip" xml:space="preserve">
-    <value>全屏 (Shift + Win + Enter)</value>
+    <value>全螢幕 (Shift + Win + Enter)</value>
   </data>
 </root>

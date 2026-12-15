@@ -92,7 +92,7 @@
 
                 <ListViewItem HorizontalContentAlignment="Stretch" Tapped="FilterSortListViewItem_Tapped">
                     <Grid>
-                        <TextBlock Text="排序" VerticalAlignment="Center"/>
+                        <TextBlock x:Uid="/BooruSettingPage/TextBlockSortHeader" Text="排序" VerticalAlignment="Center"/>
                         <FontIcon HorizontalAlignment="Right" Glyph="&#xE0E3;" FontFamily="{ThemeResource SymbolThemeFontFamily}" FontSize="12"
                                   Foreground="{ThemeResource SystemControlForegroundBaseMediumHighBrush}" Margin="36,15,0,17" MirroredWhenRightToLeft="True"/>
                     </Grid>
@@ -100,7 +100,7 @@
 
                 <ListViewItem HorizontalContentAlignment="Stretch" Tapped="FilterTimeListViewItem_Tapped">
                     <Grid>
-                        <TextBlock Text="时间范围" VerticalAlignment="Center"/>
+                        <TextBlock x:Uid="/BooruSettingPage/TextBlockTimeRangeHeader" Text="时间范围" VerticalAlignment="Center"/>
                         <FontIcon HorizontalAlignment="Right" Glyph="&#xE0E3;" FontFamily="{ThemeResource SymbolThemeFontFamily}" FontSize="12"
                                   Foreground="{ThemeResource SystemControlForegroundBaseMediumHighBrush}" Margin="36,15,0,17" MirroredWhenRightToLeft="True"/>
                     </Grid>
@@ -116,13 +116,13 @@
                 <StackPanel.Transitions><TransitionCollection><EntranceThemeTransition FromHorizontalOffset="56"/></TransitionCollection></StackPanel.Transitions>
                 <ListViewItem HorizontalContentAlignment="Stretch" Tapped="FilterReturnItem_Tapped" Margin="-12,0">
                     <Grid>
-                        <TextBlock Margin="36,0,0,0" Text="排序" VerticalAlignment="Center"/>
+                        <TextBlock x:Uid="/BooruSettingPage/TextBlockSortHeader" Margin="36,0,0,0" Text="排序" VerticalAlignment="Center"/>
                         <FontIcon HorizontalAlignment="Left" Glyph="&#xE0E2;" FontFamily="{ThemeResource SymbolThemeFontFamily}" FontSize="12"
                                   Foreground="{ThemeResource SystemControlForegroundBaseMediumHighBrush}" Margin="0,15,12,17" MirroredWhenRightToLeft="True"/>
                     </Grid>
                 </ListViewItem>
-                <RadioButton Content="按时间" IsChecked="{Binding SortOrder, Mode=TwoWay, Converter={StaticResource IntToBoolConverter}, ConverterParameter=0}" GroupName="LsSort"/>
-                <RadioButton Content="按评分" IsChecked="{Binding SortOrder, Mode=TwoWay, Converter={StaticResource IntToBoolConverter}, ConverterParameter=1}" GroupName="LsSort"/>
+                <RadioButton x:Uid="/BooruSettingPage/RadioButtonSortTime" Content="按时间" IsChecked="{Binding SortOrder, Mode=TwoWay, Converter={StaticResource IntToBoolConverter}, ConverterParameter=0}" GroupName="LsSort"/>
+                <RadioButton x:Uid="/BooruSettingPage/RadioButtonSortScore" Content="按评分" IsChecked="{Binding SortOrder, Mode=TwoWay, Converter={StaticResource IntToBoolConverter}, ConverterParameter=1}" GroupName="LsSort"/>
             </StackPanel>
         </Flyout>
 
@@ -134,16 +134,16 @@
                 <StackPanel.Transitions><TransitionCollection><EntranceThemeTransition FromHorizontalOffset="56"/></TransitionCollection></StackPanel.Transitions>
                 <ListViewItem HorizontalContentAlignment="Stretch" Tapped="FilterReturnItem_Tapped" Margin="-12,0">
                     <Grid>
-                        <TextBlock Margin="36,0,0,0" Text="时间范围" VerticalAlignment="Center"/>
+                        <TextBlock x:Uid="/BooruSettingPage/TextBlockTimeRangeHeader" Margin="36,0,0,0" Text="时间范围" VerticalAlignment="Center"/>
                         <FontIcon HorizontalAlignment="Left" Glyph="&#xE0E2;" FontFamily="{ThemeResource SymbolThemeFontFamily}" FontSize="12"
                                   Foreground="{ThemeResource SystemControlForegroundBaseMediumHighBrush}" Margin="0,15,12,17" MirroredWhenRightToLeft="True"/>
                     </Grid>
                 </ListViewItem>
-                <RadioButton Content="不限" IsChecked="{Binding TimeRange, Mode=TwoWay, Converter={StaticResource IntToBoolConverter}, ConverterParameter=0}" GroupName="LsTime"/>
-                <RadioButton Content="今天" IsChecked="{Binding TimeRange, Mode=TwoWay, Converter={StaticResource IntToBoolConverter}, ConverterParameter=1}" GroupName="LsTime"/>
-                <RadioButton Content="本周" IsChecked="{Binding TimeRange, Mode=TwoWay, Converter={StaticResource IntToBoolConverter}, ConverterParameter=2}" GroupName="LsTime"/>
-                <RadioButton Content="本月" IsChecked="{Binding TimeRange, Mode=TwoWay, Converter={StaticResource IntToBoolConverter}, ConverterParameter=3}" GroupName="LsTime"/>
-                <RadioButton Content="今年" IsChecked="{Binding TimeRange, Mode=TwoWay, Converter={StaticResource IntToBoolConverter}, ConverterParameter=4}" GroupName="LsTime"/>
+                <RadioButton x:Uid="/BooruSettingPage/RadioButtonTimeAll" Content="不限" IsChecked="{Binding TimeRange, Mode=TwoWay, Converter={StaticResource IntToBoolConverter}, ConverterParameter=0}" GroupName="LsTime"/>
+                <RadioButton x:Uid="/BooruSettingPage/RadioButtonTimeToday" Content="今天" IsChecked="{Binding TimeRange, Mode=TwoWay, Converter={StaticResource IntToBoolConverter}, ConverterParameter=1}" GroupName="LsTime"/>
+                <RadioButton x:Uid="/BooruSettingPage/RadioButtonTimeWeek" Content="本周" IsChecked="{Binding TimeRange, Mode=TwoWay, Converter={StaticResource IntToBoolConverter}, ConverterParameter=2}" GroupName="LsTime"/>
+                <RadioButton x:Uid="/BooruSettingPage/RadioButtonTimeMonth" Content="本月" IsChecked="{Binding TimeRange, Mode=TwoWay, Converter={StaticResource IntToBoolConverter}, ConverterParameter=3}" GroupName="LsTime"/>
+                <RadioButton x:Uid="/BooruSettingPage/RadioButtonTimeYear" Content="今年" IsChecked="{Binding TimeRange, Mode=TwoWay, Converter={StaticResource IntToBoolConverter}, ConverterParameter=4}" GroupName="LsTime"/>
             </StackPanel>
         </Flyout>
 
@@ -295,7 +295,7 @@
                     </Grid>
                 </ListViewItem>
 
-                <AutoSuggestBox x:Name="BlacklistTagBox" Header="黑名單標籤" 
+                <AutoSuggestBox x:Uid="/BooruSettingPage/AutoSuggestBoxBlacklist" x:Name="BlacklistTagBox" Header="黑名單標籤" 
                                 Text="{Binding TagBlacklist, Mode=TwoWay}"
                                 PlaceholderText="用空格分隔標籤"
                                 TextChanged="BlacklistTagBox_TextChanged"
@@ -356,7 +356,7 @@
 
 
 
-                    <AutoSuggestBox x:Name="SearchTagBox" Header="搜索標籤" 
+                    <AutoSuggestBox x:Uid="/BooruSettingPage/AutoSuggestBoxTags" x:Name="SearchTagBox" Header="搜索標籤" 
                                     Text="{Binding LockscreenUpdateTaskSearchKey, Mode=TwoWay, Source={StaticResource YandeSettings}}" 
                                     PlaceholderText="e.g. kancolle score:40.."
                                     TextChanged="SearchTagBox_TextChanged"

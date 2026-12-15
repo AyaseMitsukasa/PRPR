@@ -121,18 +121,18 @@
     <value>關於</value>
   </data>
   <data name="TextBlockLiveTile.Text" xml:space="preserve">
-    <value>磁貼</value>
+    <value>動態磚</value>
   </data>
   <data name="TextBlockLockScreen.Text" xml:space="preserve">
-    <value>鎖屏</value>
+    <value>鎖定畫面</value>
   </data>
   <data name="TextBlockOtherSettings.Text" xml:space="preserve">
     <value>一般設定</value>
   </data>
   <data name="TextBlockUpdated.Text" xml:space="preserve">
-    <value>（應用已更新！）</value>
+    <value>（程式已更新！）</value>
   </data>
   <data name="TextBlockWallPaper.Text" xml:space="preserve">
-    <value>壁紙</value>
+    <value>桌布</value>
   </data>
 </root>

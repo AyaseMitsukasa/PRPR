@@ -51,7 +51,7 @@ namespace PRPR.BooruViewer.Services
             await _repo.ReplaceAllAsync(mergedList);
             await _repo.ClearUserOverridesAsync();
 
-            return $"同步完成，共 {mergedList.Count} 条";
+            return string.Format(PRPR.Common.Localized.Get("BooruSettingPage", "SyncStatusSynced"), mergedList.Count);
         }
 
         public async Task<string> UploadAsync(string pat)
@@ -68,7 +68,7 @@ namespace PRPR.BooruViewer.Services
             await _repo.ReplaceAllAsync(mergedList);
             await _repo.ClearUserOverridesAsync();
 
-            return $"上传成功，共 {mergedList.Count} 条";
+            return string.Format(PRPR.Common.Localized.Get("BooruSettingPage", "SyncStatusUploaded"), mergedList.Count);
         }
 
         private async Task<List<TagTransEntry>> FetchRemoteEntriesAsync()
@@ -99,7 +99,7 @@ namespace PRPR.BooruViewer.Services
                     errors.Add($"{url} -> {ex.Message}");
                 }
             }
-            throw new Exception("所有下载源均失败:\n" + string.Join("\n", errors));
+            throw new Exception(PRPR.Common.Localized.Get("BooruSettingPage", "SyncAllSourcesFailed") + "\n" + string.Join("\n", errors));
         }
 
         private List<TagTransEntry> ParseEntries(string json)
@@ -154,7 +154,7 @@ namespace PRPR.BooruViewer.Services
                 if (!response.IsSuccessStatusCode)
                 {
                     var errBody = await response.Content.ReadAsStringAsync();
-                    throw new Exception($"上传失败: HTTP {(int)response.StatusCode}\n{errBody}");
+                    throw new Exception(string.Format(PRPR.Common.Localized.Get("BooruSettingPage", "SyncUploadHttpFailed"), (int)response.StatusCode) + "\n" + errBody);
                 }
             }
         }

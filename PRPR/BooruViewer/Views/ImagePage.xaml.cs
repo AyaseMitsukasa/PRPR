@@ -830,10 +830,10 @@ namespace PRPR.BooruViewer.Views
             var inputBox = new TextBox { Text = prefill, SelectionStart = prefill.Length };
             var dialog = new ContentDialog
             {
-                Title = $"翻译或备注 - {tag.Name}",
+                Title = string.Format(PRPR.Common.Localized.Get("BooruImagePage", "DialogTranslateTagTitle"), tag.Name),
                 Content = inputBox,
-                PrimaryButtonText = "确定",
-                CloseButtonText = "取消",
+                PrimaryButtonText = PRPR.Common.Localized.Get("BooruImagePage", "DialogOk"),
+                CloseButtonText = PRPR.Common.Localized.Get("BooruImagePage", "DialogCancel"),
             };
             var result = await dialog.ShowAsync();
             if (result == ContentDialogResult.Primary)

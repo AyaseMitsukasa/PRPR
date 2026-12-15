@@ -188,7 +188,7 @@
                     </Grid>
                 </ListViewItem>
 
-                <AutoSuggestBox x:Name="BlacklistTagBox" Header="黑名單標籤" 
+                <AutoSuggestBox x:Uid="/BooruHomePage/AutoSuggestBoxBlacklist" x:Name="BlacklistTagBox" Header="黑名單標籤" 
                                 Text="{Binding TagBlacklist, Mode=TwoWay}"
                                 PlaceholderText="用空格分隔標籤"
                                 TextChanged="BlacklistTagBox_TextChanged"
@@ -253,21 +253,21 @@
                           IsEnabled="{Binding IsFilterExplicitUnlocked}" Margin="0,5,0,0"/>
 
                 <!-- 其他必要的过滤选项 -->
-                <CheckBox Content="水平" IsChecked="{Binding IsFilterHorizontal, Mode=TwoWay}" Margin="0,15,0,0"/>
-                <CheckBox Content="垂直" IsChecked="{Binding IsFilterVertical, Mode=TwoWay}" Margin="0,5,0,0"/>
-                <CheckBox Content="隐藏图像" IsChecked="{Binding IsFilterAllowHidden, Mode=TwoWay}" Margin="0,5,0,0"/>
-                <CheckBox Content="未审核图像" IsChecked="{Binding IsFilterAllowHeld, Mode=TwoWay}" Margin="0,5,0,0"/>
+                <CheckBox x:Uid="/BooruHomePage/CheckBoxFilterHorizontal" Content="水平" IsChecked="{Binding IsFilterHorizontal, Mode=TwoWay}" Margin="0,15,0,0"/>
+                <CheckBox x:Uid="/BooruHomePage/CheckBoxFilterVertical" Content="垂直" IsChecked="{Binding IsFilterVertical, Mode=TwoWay}" Margin="0,5,0,0"/>
+                <CheckBox x:Uid="/BooruHomePage/CheckBoxFilterAllowHidden" Content="隐藏图像" IsChecked="{Binding IsFilterAllowHidden, Mode=TwoWay}" Margin="0,5,0,0"/>
+                <CheckBox x:Uid="/BooruHomePage/CheckBoxFilterAllowHeld" Content="未审核图像" IsChecked="{Binding IsFilterAllowHeld, Mode=TwoWay}" Margin="0,5,0,0"/>
 
-                <TextBlock Text="排序" FontWeight="SemiBold" Margin="0,15,0,5"/>
-                <RadioButton Content="按时间" IsChecked="{Binding SortOrder, Mode=TwoWay, Converter={StaticResource IntToBoolConverter}, ConverterParameter=0}" GroupName="Sort" Margin="0,0,0,-5"/>
-                <RadioButton Content="按评分" IsChecked="{Binding SortOrder, Mode=TwoWay, Converter={StaticResource IntToBoolConverter}, ConverterParameter=1}" GroupName="Sort" Margin="0,0,0,-5"/>
+                <TextBlock x:Uid="/BooruHomePage/TextBlockSortHeader" Text="排序" FontWeight="SemiBold" Margin="0,15,0,5"/>
+                <RadioButton x:Uid="/BooruHomePage/RadioButtonSortTime" Content="按时间" IsChecked="{Binding SortOrder, Mode=TwoWay, Converter={StaticResource IntToBoolConverter}, ConverterParameter=0}" GroupName="Sort" Margin="0,0,0,-5"/>
+                <RadioButton x:Uid="/BooruHomePage/RadioButtonSortScore" Content="按评分" IsChecked="{Binding SortOrder, Mode=TwoWay, Converter={StaticResource IntToBoolConverter}, ConverterParameter=1}" GroupName="Sort" Margin="0,0,0,-5"/>
 
-                <TextBlock Text="时间范围" FontWeight="SemiBold" Margin="0,10,0,5"/>
-                <RadioButton Content="不限" IsChecked="{Binding TimeRange, Mode=TwoWay, Converter={StaticResource IntToBoolConverter}, ConverterParameter=0}" GroupName="Time" Margin="0,0,0,-5"/>
-                <RadioButton Content="今天" IsChecked="{Binding TimeRange, Mode=TwoWay, Converter={StaticResource IntToBoolConverter}, ConverterParameter=1}" GroupName="Time" Margin="0,0,0,-5"/>
-                <RadioButton Content="本周" IsChecked="{Binding TimeRange, Mode=TwoWay, Converter={StaticResource IntToBoolConverter}, ConverterParameter=2}" GroupName="Time" Margin="0,0,0,-5"/>
-                <RadioButton Content="本月" IsChecked="{Binding TimeRange, Mode=TwoWay, Converter={StaticResource IntToBoolConverter}, ConverterParameter=3}" GroupName="Time" Margin="0,0,0,-5"/>
-                <RadioButton Content="今年" IsChecked="{Binding TimeRange, Mode=TwoWay, Converter={StaticResource IntToBoolConverter}, ConverterParameter=4}" GroupName="Time" Margin="0,0,0,-5"/>
+                <TextBlock x:Uid="/BooruHomePage/TextBlockTimeRangeHeader" Text="时间范围" FontWeight="SemiBold" Margin="0,10,0,5"/>
+                <RadioButton x:Uid="/BooruHomePage/RadioButtonTimeAll" Content="不限" IsChecked="{Binding TimeRange, Mode=TwoWay, Converter={StaticResource IntToBoolConverter}, ConverterParameter=0}" GroupName="Time" Margin="0,0,0,-5"/>
+                <RadioButton x:Uid="/BooruHomePage/RadioButtonTimeToday" Content="今天" IsChecked="{Binding TimeRange, Mode=TwoWay, Converter={StaticResource IntToBoolConverter}, ConverterParameter=1}" GroupName="Time" Margin="0,0,0,-5"/>
+                <RadioButton x:Uid="/BooruHomePage/RadioButtonTimeWeek" Content="本周" IsChecked="{Binding TimeRange, Mode=TwoWay, Converter={StaticResource IntToBoolConverter}, ConverterParameter=2}" GroupName="Time" Margin="0,0,0,-5"/>
+                <RadioButton x:Uid="/BooruHomePage/RadioButtonTimeMonth" Content="本月" IsChecked="{Binding TimeRange, Mode=TwoWay, Converter={StaticResource IntToBoolConverter}, ConverterParameter=3}" GroupName="Time" Margin="0,0,0,-5"/>
+                <RadioButton x:Uid="/BooruHomePage/RadioButtonTimeYear" Content="今年" IsChecked="{Binding TimeRange, Mode=TwoWay, Converter={StaticResource IntToBoolConverter}, ConverterParameter=4}" GroupName="Time" Margin="0,0,0,-5"/>
             </StackPanel>
         </Flyout>
     </Page.Resources>

@@ -150,4 +150,16 @@
   <data name="TextBlockCategoryWestern.Text" xml:space="preserve">
     <value>Western</value>
   </data>
+  <data name="TextBlockMinRating.Text" xml:space="preserve">
+    <value>Minimum rating</value>
+  </data>
+  <data name="TextBlockCategory.Text" xml:space="preserve">
+    <value>Category</value>
+  </data>
+  <data name="TextBlockExcludeLanguageDisabled.Text" xml:space="preserve">
+    <value>Exclude languages (not working for now)</value>
+  </data>
+  <data name="TextBlockExcludeLanguage.Text" xml:space="preserve">
+    <value>Exclude languages</value>
+  </data>
 </root>

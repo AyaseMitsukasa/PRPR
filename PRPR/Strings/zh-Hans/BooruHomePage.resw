@@ -252,4 +252,55 @@
   <data name="SetWallpaperButton.Content" xml:space="preserve">
     <value>设置为锁屏壁纸</value>
   </data>
+  <data name="AutoSuggestBoxBlacklist.Header" xml:space="preserve">
+    <value>黑名单标签</value>
+  </data>
+  <data name="AutoSuggestBoxBlacklist.PlaceholderText" xml:space="preserve">
+    <value>用空格分隔标签</value>
+  </data>
+  <data name="CheckBoxFilterHorizontal.Content" xml:space="preserve">
+    <value>水平</value>
+  </data>
+  <data name="CheckBoxFilterVertical.Content" xml:space="preserve">
+    <value>垂直</value>
+  </data>
+  <data name="CheckBoxFilterAllowHidden.Content" xml:space="preserve">
+    <value>隐藏图像</value>
+  </data>
+  <data name="CheckBoxFilterAllowHeld.Content" xml:space="preserve">
+    <value>未审核图像</value>
+  </data>
+  <data name="TextBlockSortHeader.Text" xml:space="preserve">
+    <value>排序</value>
+  </data>
+  <data name="RadioButtonSortTime.Content" xml:space="preserve">
+    <value>按时间</value>
+  </data>
+  <data name="RadioButtonSortScore.Content" xml:space="preserve">
+    <value>按评分</value>
+  </data>
+  <data name="TextBlockTimeRangeHeader.Text" xml:space="preserve">
+    <value>时间范围</value>
+  </data>
+  <data name="RadioButtonTimeAll.Content" xml:space="preserve">
+    <value>不限</value>
+  </data>
+  <data name="RadioButtonTimeToday.Content" xml:space="preserve">
+    <value>今天</value>
+  </data>
+  <data name="RadioButtonTimeWeek.Content" xml:space="preserve">
+    <value>本周</value>
+  </data>
+  <data name="RadioButtonTimeMonth.Content" xml:space="preserve">
+    <value>本月</value>
+  </data>
+  <data name="RadioButtonTimeYear.Content" xml:space="preserve">
+    <value>今年</value>
+  </data>
+  <data name="TextBlockMainFilterItem.Text" xml:space="preserve">
+    <value>主过滤</value>
+  </data>
+  <data name="StackPanelHeaderSetting.Tag" xml:space="preserve">
+    <value>更多</value>
+  </data>
 </root>

@@ -150,4 +150,16 @@
   <data name="TextBlockCategoryWestern.Text" xml:space="preserve">
     <value>欧美</value>
   </data>
+  <data name="TextBlockMinRating.Text" xml:space="preserve">
+    <value>评分下限</value>
+  </data>
+  <data name="TextBlockCategory.Text" xml:space="preserve">
+    <value>分类</value>
+  </data>
+  <data name="TextBlockExcludeLanguageDisabled.Text" xml:space="preserve">
+    <value>排除语言(暂时失效)</value>
+  </data>
+  <data name="TextBlockExcludeLanguage.Text" xml:space="preserve">
+    <value>排除语言</value>
+  </data>
 </root>

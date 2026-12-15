@@ -132,4 +132,43 @@
   <data name="TextBlockHeaderFavorite.Text" xml:space="preserve">
     <value>收藏</value>
   </data>
+  <data name="GalleryMenuSearch.Text" xml:space="preserve">
+    <value>搜索</value>
+  </data>
+  <data name="GalleryMenuCopy.Text" xml:space="preserve">
+    <value>复制</value>
+  </data>
+  <data name="GalleryTextBlockTitle.Text" xml:space="preserve">
+    <value>标题</value>
+  </data>
+  <data name="GalleryTextBlockJapaneseTitle.Text" xml:space="preserve">
+    <value>日语标题</value>
+  </data>
+  <data name="GalleryTextBlockRating.Text" xml:space="preserve">
+    <value>评分</value>
+  </data>
+  <data name="GalleryTextBlockLanguage.Text" xml:space="preserve">
+    <value>语言</value>
+  </data>
+  <data name="GalleryTextBlockPages.Text" xml:space="preserve">
+    <value>页数</value>
+  </data>
+  <data name="GalleryTextBlockTags.Text" xml:space="preserve">
+    <value>标签</value>
+  </data>
+  <data name="GalleryTextBlockNoComment.Text" xml:space="preserve">
+    <value>没有评论</value>
+  </data>
+  <data name="GalleryTextBlockYou.Text" xml:space="preserve">
+    <value>您</value>
+  </data>
+  <data name="GalleryTextBoxComment.PlaceholderText" xml:space="preserve">
+    <value>写点什么吧...</value>
+  </data>
+  <data name="MoreButtonLogout.Content" xml:space="preserve">
+    <value>登出</value>
+  </data>
+  <data name="MoreToggleSwitchRightToLeft.Header" xml:space="preserve">
+    <value>右向左翻页</value>
+  </data>
 </root>

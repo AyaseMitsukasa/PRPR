@@ -121,7 +121,7 @@
     <value>篩選</value>
   </data>
   <data name="AutoSuggestBoxSearch.PlaceholderText" xml:space="preserve">
-    <value>搜索標籤</value>
+    <value>搜尋標籤</value>
   </data>
   <data name="CheckBoxRatingExplicit.Content" xml:space="preserve">
     <value>明顯</value>
@@ -136,25 +136,25 @@
     <value>橫向</value>
   </data>
   <data name="CheckBoxRatioVertical.Content" xml:space="preserve">
-    <value>縱向</value>
+    <value>直向</value>
   </data>
     
   <!-- 新增的根据屏幕方向选项 -->
   <data name="CheckBoxBasedOnOrientation.Content" xml:space="preserve">
-    <value>根据屏幕方向</value>
+    <value>根據螢幕方向</value>
   </data>
   
   <data name="MessageDialogRatingTag.Content" xml:space="preserve">
-    <value>評級標籤會與本地篩選器衝突，因此無法在本應用使用。</value>
+    <value>評級標籤會同本機篩選衝突，所以不能在這個程式使用。</value>
   </data>
   <data name="MessageDialogRatingTag.Title" xml:space="preserve">
     <value>評級標籤已被禁用</value>
   </data>
   <data name="MessageDialogTooManyTags.Content" xml:space="preserve">
-    <value>搜索時最多使用6個標簽。</value>
+    <value>搜尋時最多只可以用 6 個標籤。</value>
   </data>
   <data name="MessageDialogTooManyTags.Title" xml:space="preserve">
-    <value>關鍵字過多</value>
+    <value>標籤太多</value>
   </data>
   <data name="StackPanelHeaderBrowse.Tag" xml:space="preserve">
     <value>瀏覽</value>
@@ -169,16 +169,16 @@
     <value>更多</value>
   </data>
   <data name="TextBlockAllowHeld.Text" xml:space="preserve">
-    <value>一些剛上傳但未被標籤的圖片都會可能會暫時被攔截。您可以選擇提前看到這些新圖，但黑名單可能對它們沒有效果。</value>
+    <value>部分剛上載、未加標籤的圖片可能會暫時被攔截。你可以選擇提早看到這些新圖，但黑名單未必對它們有效。</value>
   </data>
   <data name="TextBlockAllowHidden.Text" xml:space="preserve">
-    <value>一般以文字為主的圖片都會被預設隱藏。</value>
+    <value>以文字為主的圖片一般會預設隱藏。</value>
   </data>
   <data name="TextBlockAllowHiddenItem.Text" xml:space="preserve">
     <value>隱藏圖片</value>
   </data>
   <data name="TextBlockBlacklist.Text" xml:space="preserve">
-    <value>所有包含黑名單標籤的貼圖將被隱藏。用空格分隔標籤。注意此黑名單不會與您yandere帳號的網頁版設置同步。</value>
+    <value>包含黑名單標籤的圖片都會被隱藏。標籤之間用空格分隔。注意：這個黑名單不會同你 yande.re 帳戶網頁版的設定同步。</value>
   </data>
   <data name="TextBlockBlacklistItem.Text" xml:space="preserve">
     <value>黑名單</value>
@@ -214,7 +214,7 @@
     <value>更多</value>
   </data>
   <data name="TextBlockRating.Text" xml:space="preserve">
-    <value>基於應用商店政策，此設定目前不可用。</value>
+    <value>基於應用程式商店的政策，這項設定暫時不能使用。</value>
   </data>
   <data name="TextBlockRatingItem.Text" xml:space="preserve">
     <value>評級</value>
@@ -223,7 +223,7 @@
     <value>長寬比</value>
   </data>
   <data name="TextBlockRatioSquare.Text" xml:space="preserve">
-    <value>注意：正方圖片歸入橫向類</value>
+    <value>注意：正方形圖片會歸入橫向</value>
   </data>
   <data name="TextBoxBlacklist.Header" xml:space="preserve">
     <value>黑名單標籤</value>
@@ -233,5 +233,56 @@
   </data>
   <data name="ToggleSwitchAllowHidden.Header" xml:space="preserve">
     <value>顯示被隱藏的圖片</value>
+  </data>
+  <data name="AutoSuggestBoxBlacklist.Header" xml:space="preserve">
+    <value>黑名單標籤</value>
+  </data>
+  <data name="AutoSuggestBoxBlacklist.PlaceholderText" xml:space="preserve">
+    <value>標籤之間用空格分隔</value>
+  </data>
+  <data name="CheckBoxFilterHorizontal.Content" xml:space="preserve">
+    <value>橫向</value>
+  </data>
+  <data name="CheckBoxFilterVertical.Content" xml:space="preserve">
+    <value>直向</value>
+  </data>
+  <data name="CheckBoxFilterAllowHidden.Content" xml:space="preserve">
+    <value>隱藏圖片</value>
+  </data>
+  <data name="CheckBoxFilterAllowHeld.Content" xml:space="preserve">
+    <value>未審核圖片</value>
+  </data>
+  <data name="TextBlockSortHeader.Text" xml:space="preserve">
+    <value>排序</value>
+  </data>
+  <data name="RadioButtonSortTime.Content" xml:space="preserve">
+    <value>按時間</value>
+  </data>
+  <data name="RadioButtonSortScore.Content" xml:space="preserve">
+    <value>按評分</value>
+  </data>
+  <data name="TextBlockTimeRangeHeader.Text" xml:space="preserve">
+    <value>時間範圍</value>
+  </data>
+  <data name="RadioButtonTimeAll.Content" xml:space="preserve">
+    <value>不限</value>
+  </data>
+  <data name="RadioButtonTimeToday.Content" xml:space="preserve">
+    <value>今日</value>
+  </data>
+  <data name="RadioButtonTimeWeek.Content" xml:space="preserve">
+    <value>本星期</value>
+  </data>
+  <data name="RadioButtonTimeMonth.Content" xml:space="preserve">
+    <value>本月</value>
+  </data>
+  <data name="RadioButtonTimeYear.Content" xml:space="preserve">
+    <value>今年</value>
+  </data>
+  <data name="TextBlockMainFilterItem.Text" xml:space="preserve">
+    <value>主篩選</value>
+  </data>
+  <data name="StackPanelHeaderSetting.Tag" xml:space="preserve">
+    <value>設定</value>
   </data>
 </root>
