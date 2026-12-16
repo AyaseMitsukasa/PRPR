@@ -321,4 +321,13 @@
   <data name="DialogCancel" xml:space="preserve">
     <value>取消</value>
   </data>
+  <data name="DialogLockScreenRefreshFailed" xml:space="preserve">
+    <value>鎖定畫面更新失敗</value>
+  </data>
+  <data name="DialogWallpaperRefreshFailed" xml:space="preserve">
+    <value>桌布更新失敗</value>
+  </data>
+  <data name="DialogBackgroundTaskFailed" xml:space="preserve">
+    <value>無法更新背景工作</value>
+  </data>
 </root>

@@ -174,4 +174,67 @@
   <data name="DialogCancel" xml:space="preserve">
     <value>取消</value>
   </data>
+  <data name="MenuFlyoutSubItemCopy.Text" xml:space="preserve">
+    <value>复制</value>
+  </data>
+  <data name="MenuFlyoutItemCopyPreview.Text" xml:space="preserve">
+    <value>预览图</value>
+  </data>
+  <data name="MenuFlyoutItemCopySample.Text" xml:space="preserve">
+    <value>样本图</value>
+  </data>
+  <data name="MenuFlyoutItemCopyJpeg.Text" xml:space="preserve">
+    <value>JPEG</value>
+  </data>
+  <data name="MenuFlyoutItemCopySource.Text" xml:space="preserve">
+    <value>原图</value>
+  </data>
+  <data name="RadialProgressBarSample.[using:Windows.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>样本图质量</value>
+  </data>
+  <data name="RadialProgressBarJpeg.[using:Windows.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>原尺寸 JPEG 质量</value>
+  </data>
+  <data name="ButtonSave.[using:Windows.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>保存</value>
+  </data>
+  <data name="TextBlockSaveSample.Text" xml:space="preserve">
+    <value>样本图 (</value>
+  </data>
+  <data name="TextBlockSaveLargeJpeg.Text" xml:space="preserve">
+    <value>大尺寸 JPEG (</value>
+  </data>
+  <data name="TextBlockSaveLargePng.Text" xml:space="preserve">
+    <value>大尺寸 PNG (</value>
+  </data>
+  <data name="ButtonUnfavorite.[using:Windows.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>取消收藏</value>
+  </data>
+  <data name="ButtonFavorite.[using:Windows.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>收藏</value>
+  </data>
+  <data name="ButtonSetWallpaper.[using:Windows.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>设为壁纸</value>
+  </data>
+  <data name="ButtonSetLockScreen.[using:Windows.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>设为锁屏</value>
+  </data>
+  <data name="ButtonMore.[using:Windows.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>更多</value>
+  </data>
+  <data name="ButtonLockScreenAccept.[using:Windows.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>应用</value>
+  </data>
+  <data name="ButtonLockScreenCancel.[using:Windows.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>取消</value>
+  </data>
+  <data name="DialogErrorTitle" xml:space="preserve">
+    <value>错误</value>
+  </data>
+  <data name="DialogFavoriteErrorTitle" xml:space="preserve">
+    <value>收藏失败</value>
+  </data>
+  <data name="DialogSaveFileFailed" xml:space="preserve">
+    <value>无法保存文件 {0}。</value>
+  </data>
 </root>

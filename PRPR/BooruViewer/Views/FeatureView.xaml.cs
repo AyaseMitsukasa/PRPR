@@ -59,15 +59,9 @@ namespace PRPR.BooruViewer.Views
         private void Top3_Click(object sender, RoutedEventArgs e)
         {
 
-            // Pre-fall creator has different image loading order
-            // unable to share same connected animation code without breaking the UI
-            if (ApiInformation.IsApiContractPresent("Windows.Foundation.UniversalApiContract", 5))
-            {
-                var root = (Button)sender;
-                var image = ((UIElement)((Border)root.Content).Child) as ImageCropper;
-
-                ConnectedAnimationService.GetForCurrentView().PrepareToAnimate("PreviewImage", image.ImageInside);
-            }
+            // No connected animation here: the featured pictures are shown cropped, and flying
+            // the whole picture out of (and back into) the cropped tile grew past the tile,
+            // shrank and flashed. HomePage cancels the way back too.
 
 
 

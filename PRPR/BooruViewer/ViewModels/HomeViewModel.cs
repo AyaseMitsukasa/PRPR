@@ -212,9 +212,33 @@ namespace PRPR.BooruViewer.ViewModels
 
         #endregion
 
+        public string LastSearchKeyword => _lastSearchKeyword;
+
+        // Counts searches so that a slow one finishing late cannot replace the list of a newer
+        // search, or a list put back by RestoreSearch
+        private int _searchVersion = 0;
+
+        /// <summary>
+        /// Put back the list of an earlier search (going back to that browse page) without
+        /// downloading it again.
+        /// </summary>
+        public void RestoreSearch(string keyword, FilteredCollection<Post, Posts> posts)
+        {
+            _searchVersion++;
+            _lastSearchKeyword = keyword;
+            SearchPosts = posts;
+        }
+
+        /// <summary>Empty the list before a new search, so the old pictures do not show meanwhile.</summary>
+        public void ClearSearch()
+        {
+            SearchPosts = null;
+        }
+
         public async Task SearchAsync(string keyword)
         {
             _lastSearchKeyword = keyword;
+            var version = ++_searchVersion;
 
             // 如果标签数量超过6个，则不进行搜索
             if (keyword.Split(' ').Count(o => !String.IsNullOrWhiteSpace(o)) > 6)
@@ -278,6 +302,12 @@ namespace PRPR.BooruViewer.ViewModels
                 ).ShowAsync();
 
                 posts = new Posts();
+            }
+
+            if (version != _searchVersion)
+            {
+                // A newer search or a restored list has taken over meanwhile
+                return;
             }
 
             // 使用筛选器更新 SearchPosts 集合

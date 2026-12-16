@@ -303,4 +303,7 @@
   <data name="StackPanelHeaderSetting.Tag" xml:space="preserve">
     <value>更多</value>
   </data>
+  <data name="AppBarButtonFavoriteRefresh.Label" xml:space="preserve">
+    <value>刷新</value>
+  </data>
 </root>

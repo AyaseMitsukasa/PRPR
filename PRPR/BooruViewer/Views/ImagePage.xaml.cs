@@ -292,9 +292,37 @@ namespace PRPR.BooruViewer.Views
         
         private void ScrollViewer_SizeChanged(object sender, SizeChangedEventArgs e)
         {
-            var scrollViewer = (sender as ScrollViewer);
-            (scrollViewer.Content as FrameworkElement).MaxHeight = e.NewSize.Height;
-            (scrollViewer.Content as FrameworkElement).MaxWidth = e.NewSize.Width;
+            FitImageGrid(sender as ScrollViewer, e.NewSize.Width, e.NewSize.Height);
+        }
+
+        /// <summary>
+        /// Size the picture box to the picture fitted into the view, from the post's own size.
+        /// Before, the box took its size from the picture once it had loaded: the connected
+        /// animation flew to the box while it was still empty (at the top of the view, or a thin
+        /// strip) and the picture then jumped to its real place.
+        /// </summary>
+        private static void FitImageGrid(ScrollViewer scrollViewer, double width, double height)
+        {
+            if (!(scrollViewer?.Content is FrameworkElement content))
+            {
+                return;
+            }
+
+            content.MaxWidth = width;
+            content.MaxHeight = height;
+
+            var post = (scrollViewer.DataContext as ImageViewModel)?.Post;
+            if (post != null && post.Width > 0 && post.Height > 0 && width > 0 && height > 0)
+            {
+                var scale = Math.Min(width / post.Width, height / post.Height);
+                content.Width = post.Width * scale;
+                content.Height = post.Height * scale;
+            }
+            else
+            {
+                content.Width = double.NaN;
+                content.Height = double.NaN;
+            }
         }
 
 
@@ -309,7 +337,7 @@ namespace PRPR.BooruViewer.Views
             }
             catch (Exception ex)
             {
-                await new MessageDialog(ex.Message, "Error").ShowAsync();
+                await new MessageDialog(ex.Message, PRPR.Common.Localized.Get("BooruImagePage", "DialogErrorTitle")).ShowAsync();
             }
         }
 
@@ -322,7 +350,7 @@ namespace PRPR.BooruViewer.Views
             }
             catch (Exception ex)
             {
-                await new MessageDialog(ex.Message, "Error").ShowAsync();
+                await new MessageDialog(ex.Message, PRPR.Common.Localized.Get("BooruImagePage", "DialogErrorTitle")).ShowAsync();
             }
         }
 
@@ -335,7 +363,7 @@ namespace PRPR.BooruViewer.Views
             }
             catch (Exception ex)
             {
-                await new MessageDialog(ex.Message, "Error").ShowAsync();
+                await new MessageDialog(ex.Message, PRPR.Common.Localized.Get("BooruImagePage", "DialogErrorTitle")).ShowAsync();
             }
         }
 
@@ -349,7 +377,7 @@ namespace PRPR.BooruViewer.Views
             }
             catch (Exception ex)
             {
-                await new MessageDialog(ex.Message, "Error").ShowAsync();
+                await new MessageDialog(ex.Message, PRPR.Common.Localized.Get("BooruImagePage", "DialogErrorTitle")).ShowAsync();
             }
         }
 
@@ -371,7 +399,7 @@ namespace PRPR.BooruViewer.Views
             }
             catch (Exception ex)
             {
-                await new MessageDialog(ex.Message, "Favorite Error").ShowAsync();
+                await new MessageDialog(ex.Message, PRPR.Common.Localized.Get("BooruImagePage", "DialogFavoriteErrorTitle")).ShowAsync();
             }
         }
 
@@ -383,7 +411,7 @@ namespace PRPR.BooruViewer.Views
             }
             catch (Exception ex)
             {
-                await new MessageDialog(ex.Message, "Favorite Error").ShowAsync();
+                await new MessageDialog(ex.Message, PRPR.Common.Localized.Get("BooruImagePage", "DialogFavoriteErrorTitle")).ShowAsync();
             }
         }
 
@@ -681,7 +709,13 @@ namespace PRPR.BooruViewer.Views
         private void ImageScrollViewer_DataContextChanged(FrameworkElement sender, DataContextChangedEventArgs args)
         {
             // Reset the scroll and zoom of the image
-            (sender as ScrollViewer).ZoomToFactor(1);
+            var scrollViewer = sender as ScrollViewer;
+            scrollViewer.ZoomToFactor(1);
+
+            // Fit the picture box to this post now, before its picture loads
+            var width = scrollViewer.ActualWidth > 0 ? scrollViewer.ActualWidth : FlipView.ActualWidth;
+            var height = scrollViewer.ActualHeight > 0 ? scrollViewer.ActualHeight : FlipView.ActualHeight;
+            FitImageGrid(scrollViewer, width, height);
         }
 
         private void ChildrenButton_Click(object sender, RoutedEventArgs e)

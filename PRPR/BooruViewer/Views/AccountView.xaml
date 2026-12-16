@@ -22,11 +22,11 @@
         <!--Account Info-->
         <StackPanel>
             <StackPanel x:Name="NotLoggedInBlock" Margin="12,0" Grid.Row="1" d:IsHidden="True"  Visibility="{Binding Current.IsLoggedIn, Converter={StaticResource BooleanToInvisibilityConverter}, Source={StaticResource YandeSettings}}">
-                <TextBox x:Name="YandeUserNameTextBox" PlaceholderText="User Name" Margin="0,24,0,4" Width="300"/>
-                <PasswordBox x:Name="YandePasswordBox" PlaceholderText="Password" Margin="0,4" Width="300"/>
+                <TextBox x:Uid="/BooruAccountView/TextBoxUserName" x:Name="YandeUserNameTextBox" PlaceholderText="User Name" Margin="0,24,0,4" Width="300"/>
+                <PasswordBox x:Uid="/BooruAccountView/PasswordBoxPassword" x:Name="YandePasswordBox" PlaceholderText="Password" Margin="0,4" Width="300"/>
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                    <Button Content="Login" Click="LoginButton_Click" FCU:Style="{StaticResource ButtonRevealStyle}" Margin="4,4" HorizontalAlignment="Center"/>
-                    <HyperlinkButton Content="Register" Margin="4,4" NavigateUri="{x:Bind SignUpUrl}"/>
+                    <Button x:Uid="/BooruAccountView/ButtonLogin" Content="Login" Click="LoginButton_Click" FCU:Style="{StaticResource ButtonRevealStyle}" Margin="4,4" HorizontalAlignment="Center"/>
+                    <HyperlinkButton x:Uid="/BooruAccountView/HyperlinkButtonRegister" Content="Register" Margin="4,4" NavigateUri="{x:Bind SignUpUrl}"/>
                 </StackPanel>
             </StackPanel>
 
@@ -57,10 +57,10 @@
 
                     <Button.Flyout>
                         <MenuFlyout>
-                            <MenuFlyoutItem x:Name="ChangePasswordMenuFlyoutItem" Text="Change Password" Click="ChangePasswordMenuFlyoutItem_Click"/>
-                            <MenuFlyoutItem x:Name="UserPostMenuFlyoutItem" Text="My Posts" Click="UserPostMenuFlyoutItem_Click"/>
+                            <MenuFlyoutItem x:Uid="/BooruAccountView/MenuFlyoutItemChangePassword" x:Name="ChangePasswordMenuFlyoutItem" Text="Change Password" Click="ChangePasswordMenuFlyoutItem_Click"/>
+                            <MenuFlyoutItem x:Uid="/BooruAccountView/MenuFlyoutItemMyPosts" x:Name="UserPostMenuFlyoutItem" Text="My Posts" Click="UserPostMenuFlyoutItem_Click"/>
                             <MenuFlyoutSeparator/>
-                            <MenuFlyoutItem Text="Logout" Click="LogoutButton_Click"/>
+                            <MenuFlyoutItem x:Uid="/BooruAccountView/MenuFlyoutItemLogout" Text="Logout" Click="LogoutButton_Click"/>
                         </MenuFlyout>
                     </Button.Flyout>
                 </Button>

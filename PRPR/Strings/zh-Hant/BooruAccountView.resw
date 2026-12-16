@@ -135,4 +135,25 @@
   <data name="TextBlockWallPaper.Text" xml:space="preserve">
     <value>桌布</value>
   </data>
+  <data name="TextBoxUserName.PlaceholderText" xml:space="preserve">
+    <value>用戶名稱</value>
+  </data>
+  <data name="PasswordBoxPassword.PlaceholderText" xml:space="preserve">
+    <value>密碼</value>
+  </data>
+  <data name="ButtonLogin.Content" xml:space="preserve">
+    <value>登入</value>
+  </data>
+  <data name="HyperlinkButtonRegister.Content" xml:space="preserve">
+    <value>註冊</value>
+  </data>
+  <data name="MenuFlyoutItemChangePassword.Text" xml:space="preserve">
+    <value>更改密碼</value>
+  </data>
+  <data name="MenuFlyoutItemMyPosts.Text" xml:space="preserve">
+    <value>我的上載</value>
+  </data>
+  <data name="MenuFlyoutItemLogout.Text" xml:space="preserve">
+    <value>登出</value>
+  </data>
 </root>

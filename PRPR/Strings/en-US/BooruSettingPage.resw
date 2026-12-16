@@ -321,4 +321,13 @@
   <data name="DialogCancel" xml:space="preserve">
     <value>Cancel</value>
   </data>
+  <data name="DialogLockScreenRefreshFailed" xml:space="preserve">
+    <value>Lockscreen refresh failed</value>
+  </data>
+  <data name="DialogWallpaperRefreshFailed" xml:space="preserve">
+    <value>Wallpaper refresh failed</value>
+  </data>
+  <data name="DialogBackgroundTaskFailed" xml:space="preserve">
+    <value>Cannot update background task</value>
+  </data>
 </root>

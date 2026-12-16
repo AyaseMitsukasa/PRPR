@@ -174,4 +174,67 @@
   <data name="DialogCancel" xml:space="preserve">
     <value>Cancel</value>
   </data>
+  <data name="MenuFlyoutSubItemCopy.Text" xml:space="preserve">
+    <value>Copy</value>
+  </data>
+  <data name="MenuFlyoutItemCopyPreview.Text" xml:space="preserve">
+    <value>Preview</value>
+  </data>
+  <data name="MenuFlyoutItemCopySample.Text" xml:space="preserve">
+    <value>Sample</value>
+  </data>
+  <data name="MenuFlyoutItemCopyJpeg.Text" xml:space="preserve">
+    <value>Jpeg</value>
+  </data>
+  <data name="MenuFlyoutItemCopySource.Text" xml:space="preserve">
+    <value>Source</value>
+  </data>
+  <data name="RadialProgressBarSample.[using:Windows.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Sample Quality</value>
+  </data>
+  <data name="RadialProgressBarJpeg.[using:Windows.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Full Size Jpeg Quality</value>
+  </data>
+  <data name="ButtonSave.[using:Windows.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="TextBlockSaveSample.Text" xml:space="preserve">
+    <value>Sample (</value>
+  </data>
+  <data name="TextBlockSaveLargeJpeg.Text" xml:space="preserve">
+    <value>Large Jpeg (</value>
+  </data>
+  <data name="TextBlockSaveLargePng.Text" xml:space="preserve">
+    <value>Large PNG (</value>
+  </data>
+  <data name="ButtonUnfavorite.[using:Windows.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Unfavorite</value>
+  </data>
+  <data name="ButtonFavorite.[using:Windows.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Favorite</value>
+  </data>
+  <data name="ButtonSetWallpaper.[using:Windows.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Set as WallPaper</value>
+  </data>
+  <data name="ButtonSetLockScreen.[using:Windows.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Set as LockScreen</value>
+  </data>
+  <data name="ButtonMore.[using:Windows.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>More</value>
+  </data>
+  <data name="ButtonLockScreenAccept.[using:Windows.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Accept</value>
+  </data>
+  <data name="ButtonLockScreenCancel.[using:Windows.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="DialogErrorTitle" xml:space="preserve">
+    <value>Error</value>
+  </data>
+  <data name="DialogFavoriteErrorTitle" xml:space="preserve">
+    <value>Favorite Error</value>
+  </data>
+  <data name="DialogSaveFileFailed" xml:space="preserve">
+    <value>File {0} couldn't be saved.</value>
+  </data>
 </root>

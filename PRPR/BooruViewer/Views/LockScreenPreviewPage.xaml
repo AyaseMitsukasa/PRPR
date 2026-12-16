@@ -125,7 +125,7 @@
                 <StackPanel Orientation="Horizontal">
 
                     <StackPanel x:Name="SetLockScreenButtons" Orientation="Horizontal">
-                        <Button Height="48" Width="48" 
+                        <Button x:Uid="/BooruImagePage/ButtonLockScreenAccept" Height="48" Width="48" 
                                 Click="AcceptButton_Click" 
                                 ToolTipService.ToolTip="Accept" Style="{StaticResource ButtonStyleRound}">
                             <Grid Height="48" Width="48" HorizontalAlignment="Center" VerticalAlignment="Center">
@@ -133,7 +133,7 @@
                             </Grid>
                         </Button>
 
-                        <Button Height="48" Width="48" 
+                        <Button x:Uid="/BooruImagePage/ButtonLockScreenCancel" Height="48" Width="48" 
                                 Style="{StaticResource ButtonStyleRound}"
                                 Click="CancelButton_Click"
                                 ToolTipService.ToolTip="Cancel">

@@ -64,15 +64,103 @@ namespace PRPR.BooruViewer.Views
             get { return this.navigationHelper; }
         }
 
+        // The page is cached (NavigationCacheMode Required), so the frame shows this same page
+        // object for every browse page in the back stack: going to a tag from a picture and then
+        // back again would leave the tag's list on screen. Each level keeps its own list, tab
+        // and scroll position here, and gets them back when the user returns to it.
+        sealed class BrowseLevel
+        {
+            public string Text;
+            public string Keyword;
+            public FilteredCollection<Post, Posts> Posts;
+            public int Tab;
+            public double BrowseOffset;
+        }
+
+        static readonly Dictionary<int, BrowseLevel> Levels = new Dictionary<int, BrowseLevel>();
+
+        int _level = -1;
+        bool _restoredLevel = false;
+        double? _pendingBrowseOffset = null;
+
         protected override async void OnNavigatedTo(NavigationEventArgs e)
         {
             PRPR.Common.Diagnostics.Event($"nav home {e.NavigationMode} {e.Parameter}");
+            _level = this.Frame.BackStackDepth;
+            _restoredLevel = false;
+            _pendingBrowseOffset = null;
+
+            if (e.NavigationMode == NavigationMode.New)
+            {
+                // Levels at or above this one belong to pages that are gone
+                foreach (var key in Levels.Keys.Where(k => k >= _level).ToList())
+                {
+                    Levels.Remove(key);
+                }
+            }
+            else if (Levels.TryGetValue(_level, out var level))
+            {
+                RestoreLevel(level);
+            }
+
             this.navigationHelper.OnNavigatedTo(e);
         }
 
         protected override void OnNavigatedFrom(NavigationEventArgs e)
         {
             this.navigationHelper.OnNavigatedFrom(e);
+
+            if (_level >= 0)
+            {
+                if (e.NavigationMode == NavigationMode.Back)
+                {
+                    Levels.Remove(_level);
+                }
+                else
+                {
+                    Levels[_level] = new BrowseLevel()
+                    {
+                        Text = SearchBox.Text,
+                        Keyword = HomeViewModel.LastSearchKeyword,
+                        Posts = HomeViewModel.SearchPosts,
+                        Tab = HomeViewModel.SelectedViewIndex,
+                        BrowseOffset = BrowseScrollViewer.VerticalOffset
+                    };
+                }
+            }
+        }
+
+        private void RestoreLevel(BrowseLevel level)
+        {
+            if (level.Posts != null && level.Posts != HomeViewModel.SearchPosts)
+            {
+                // Another browse page has used this page object since: put this level's list back
+                SearchBox.Text = level.Text ?? "";
+                HomeViewModel.RestoreSearch(level.Keyword, level.Posts);
+                _restoredLevel = true;
+                _pendingBrowseOffset = level.BrowseOffset;
+            }
+
+            if (HomeViewModel.SelectedViewIndex != level.Tab)
+            {
+                HomeViewModel.SelectedViewIndex = level.Tab;
+            }
+
+            if (_pendingBrowseOffset != null && this.IsLoaded)
+            {
+                // Same page object as the page just left (browse to browse): no Loaded event comes
+                ApplyPendingBrowseOffset();
+            }
+        }
+
+        private void ApplyPendingBrowseOffset()
+        {
+            if (_pendingBrowseOffset is double offset)
+            {
+                _pendingBrowseOffset = null;
+                BrowsePanel.UpdateLayout();
+                BrowseScrollViewer.ChangeView(null, offset, null, true);
+            }
         }
 
         #endregion
@@ -89,7 +177,11 @@ namespace PRPR.BooruViewer.Views
         {
             bool ResumingExistingPage = e.PageState != null && e.PageState.ContainsKey("Tags");
 
-            if (ResumingExistingPage)
+            if (_restoredLevel)
+            {
+                // The list of this level was put back in OnNavigatedTo, nothing to search
+            }
+            else if (ResumingExistingPage)
             {
                 // Re-search the tags if needed. A page restored from the last session is new and has
                 // no list yet, so it must search even when the saved text is the same (empty) text.
@@ -112,6 +204,11 @@ namespace PRPR.BooruViewer.Views
                 var searchString = (e.NavigationParameter as string);
                 SearchBox.Text = searchString == null ? "" : searchString;
 
+                // A new browse page starts empty and at the top, not showing the list of the
+                // page it came from at that page's scroll position
+                HomeViewModel.ClearSearch();
+                BrowseScrollViewer.ChangeView(null, 0, null, true);
+
                 await HomeViewModel.SearchAsync(SearchBox.Text);
             }
         }
@@ -124,6 +221,9 @@ namespace PRPR.BooruViewer.Views
 
         private void Page_Loaded(object sender, RoutedEventArgs e)
         {
+            // Coming back from a picture to a level whose list had to be put back
+            ApplyPendingBrowseOffset();
+
             try
             {
                 var frameState = SuspensionManager.SessionStateForFrame(this.Frame);
@@ -154,22 +254,10 @@ namespace PRPR.BooruViewer.Views
                         {
                             // Pre-fall creator has different image loading order
                             // unable to share same connected animation code without breaking the UI
-                            if (ApiInformation.IsApiContractPresent("Windows.Foundation.UniversalApiContract", 5))
-                            {
-                                var post = FeatureView.FeatureViewModel.TopToday.FirstOrDefault(o => o.Id == postId);
-                                if (post != null && FeatureView.FeatureViewModel.TopToday.IndexOf(post) != -1)
-                                {
-                                    // Start the animation
-                                    ConnectedAnimation animation = ConnectedAnimationService.GetForCurrentView().GetAnimation("PreviewImage");
-                                    if (animation != null)
-                                    {
-                                        FeatureView.UpdateLayout();
-                                        var button = this.FeatureView.GetTopTodayButton(FeatureView.FeatureViewModel.TopToday.IndexOf(post)) as Button;
-                                        var image = ((UIElement)((Border)button.Content).Child) as ImageCropper;
-                                        animation.TryStart(image.ImageInside);
-                                    }
-                                }
-                            }
+                            // The featured pictures are shown cropped: flying the whole picture back
+                            // into the cropped tile grew past the tile and then jumped. Featured
+                            // pictures open and close without the connected animation.
+                            ConnectedAnimationService.GetForCurrentView().GetAnimation("PreviewImage")?.Cancel();
                         }
                         else if (this.HomeViewModel.SelectedViewIndex == 1 || this.HomeViewModel.SelectedViewIndex == 2)
                         {

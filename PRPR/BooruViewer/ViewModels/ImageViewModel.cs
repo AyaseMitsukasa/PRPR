@@ -361,7 +361,7 @@ namespace PRPR.BooruViewer.ViewModels
 
                 if (status != FileUpdateStatus.Complete)
                 {
-                    await new MessageDialog("File " + file.Name + " couldn't be saved.").ShowAsync();
+                    await new MessageDialog(string.Format(PRPR.Common.Localized.Get("BooruImagePage", "DialogSaveFileFailed"), file.Name)).ShowAsync();
                 }
             }
         }

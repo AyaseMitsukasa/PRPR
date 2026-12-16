@@ -252,11 +252,11 @@
                     <Grid x:Name="MainPreview">
                         <Grid.Resources>
                             <MenuFlyout x:Name="MenuFlyout">
-                                <MenuFlyoutSubItem Text="Copy">
-                                    <MenuFlyoutItem Text="Preview" Click="CopyPreviewMenuFlyoutItem_Click"/>
-                                    <MenuFlyoutItem Text="Sample" Click="CopySampleMenuFlyoutItem_Click"/>
-                                    <MenuFlyoutItem Text="Jpeg" Click="CopyJpegMenuFlyoutItem_Click"/>
-                                    <MenuFlyoutItem Text="Source" Click="CopySourceMenuFlyoutItem_Click" Visibility="{Binding Post.IsJpeg, Converter={StaticResource BooleanToInvisibilityConverter}}"/>
+                                <MenuFlyoutSubItem x:Uid="/BooruImagePage/MenuFlyoutSubItemCopy" Text="Copy">
+                                    <MenuFlyoutItem x:Uid="/BooruImagePage/MenuFlyoutItemCopyPreview" Text="Preview" Click="CopyPreviewMenuFlyoutItem_Click"/>
+                                    <MenuFlyoutItem x:Uid="/BooruImagePage/MenuFlyoutItemCopySample" Text="Sample" Click="CopySampleMenuFlyoutItem_Click"/>
+                                    <MenuFlyoutItem x:Uid="/BooruImagePage/MenuFlyoutItemCopyJpeg" Text="Jpeg" Click="CopyJpegMenuFlyoutItem_Click"/>
+                                    <MenuFlyoutItem x:Uid="/BooruImagePage/MenuFlyoutItemCopySource" Text="Source" Click="CopySourceMenuFlyoutItem_Click" Visibility="{Binding Post.IsJpeg, Converter={StaticResource BooleanToInvisibilityConverter}}"/>
                                 </MenuFlyoutSubItem>
                                 <!--<MenuFlyoutItem x:Uid="/Reading/SaveFlyoutItem" Text="Save picture as" Click="SaveMenuFlyoutItem_Click"/>-->
                             </MenuFlyout>
@@ -334,12 +334,12 @@
                 <TextBlock Text="L" FontWeight="Bold" Foreground="LimeGreen" HorizontalAlignment="Center" VerticalAlignment="Center" LineStackingStrategy="MaxHeight"   
                 Visibility="{Binding SelectedImageViewModel.JpegDisplayNeeded, Converter={StaticResource BooleanToVisibilityConverter}}"/>
             </Grid>
-            <wp:RadialProgressBar Width="40" Height="40" Margin="12"  Value="{Binding SelectedImageViewModel.SampleLoadProgress}"
+            <wp:RadialProgressBar x:Uid="/BooruImagePage/RadialProgressBarSample" Width="40" Height="40" Margin="12"  Value="{Binding SelectedImageViewModel.SampleLoadProgress}"
                                         HorizontalAlignment="Right" VerticalAlignment="Bottom"  Thickness="6" 
                                         Foreground="Yellow" FlowDirection="LeftToRight" Background="Transparent" Maximum="100"
                                         ToolTipService.ToolTip="Sample Quality"/>
 
-            <wp:RadialProgressBar Width="40" Height="40" Margin="12"  Value="{Binding SelectedImageViewModel.JpegLoadProgress}"
+            <wp:RadialProgressBar x:Uid="/BooruImagePage/RadialProgressBarJpeg" Width="40" Height="40" Margin="12"  Value="{Binding SelectedImageViewModel.JpegLoadProgress}"
                                         HorizontalAlignment="Right" VerticalAlignment="Bottom"  Thickness="6" 
                                         Foreground="LimeGreen" FlowDirection="LeftToRight" Background="Transparent" Maximum="100"
                                         Visibility="{Binding SelectedImageViewModel.JpegDisplayNeeded, Converter={StaticResource BooleanToVisibilityConverter}}"
@@ -348,7 +348,7 @@
 
             <StackPanel x:Name="MainButtons" Orientation="Horizontal" HorizontalAlignment="Center" Margin="4,80,4,4">
 
-                <Button  Height="48" Width="48" x:Name="SaveButton" Foreground="White" Padding="0"
+                <Button x:Uid="/BooruImagePage/ButtonSave"  Height="48" Width="48" x:Name="SaveButton" Foreground="White" Padding="0"
                          ToolTipService.ToolTip="Save" Style="{StaticResource ButtonStyleNoBorder}">
                     <Button.Flyout>
                         <Flyout x:Name="SaveFlyout">
@@ -356,7 +356,7 @@
                                 <StackPanel>
                                     <Button x:Name="DownloadSampleButton" Click="DownloadSampleButton_Click" Margin="0,4">
                                         <StackPanel Orientation="Horizontal">
-                                            <TextBlock Text="Sample ("/>
+                                            <TextBlock x:Uid="/BooruImagePage/TextBlockSaveSample" Text="Sample ("/>
                                             <TextBlock Text="{Binding SelectedImageViewModel.Post.SampleWidth}"/>
                                             <TextBlock Text="x"/>
                                             <TextBlock Text="{Binding SelectedImageViewModel.Post.SampleHeight}"/>
@@ -369,7 +369,7 @@
 
                                     <Button Visibility="{Binding SelectedImageViewModel.Post.IsJpeg, Converter={StaticResource BooleanToInvisibilityConverter}}" Click="DownloadJpegButton_Click" Margin="0,4">
                                         <StackPanel Orientation="Horizontal">
-                                            <TextBlock Text="Large Jpeg ("/>
+                                            <TextBlock x:Uid="/BooruImagePage/TextBlockSaveLargeJpeg" Text="Large Jpeg ("/>
                                             <TextBlock Text="{Binding SelectedImageViewModel.Post.JpegWidth}"/>
                                             <TextBlock Text="x"/>
                                             <TextBlock Text="{Binding SelectedImageViewModel.Post.JpegHeight}"/>
@@ -381,7 +381,7 @@
 
                                     <Button Visibility="{Binding SelectedImageViewModel.Post.IsJpeg, Converter={StaticResource BooleanToInvisibilityConverter}}" Click="DownloadButton_Click" Margin="0,4">
                                         <StackPanel Orientation="Horizontal">
-                                            <TextBlock Text="Large PNG ("/>
+                                            <TextBlock x:Uid="/BooruImagePage/TextBlockSaveLargePng" Text="Large PNG ("/>
                                             <TextBlock Text="{Binding SelectedImageViewModel.Post.Width}"/>
                                             <TextBlock Text="x"/>
                                             <TextBlock Text="{Binding SelectedImageViewModel.Post.Height}"/>
@@ -392,7 +392,7 @@
 
                                     <Button Visibility="{Binding SelectedImageViewModel.Post.IsJpeg, Converter={StaticResource BooleanToVisibilityConverter}}" Click="DownloadButton_Click" Margin="0,4">
                                         <StackPanel Orientation="Horizontal">
-                                            <TextBlock Text="Large Jpeg ("/>
+                                            <TextBlock x:Uid="/BooruImagePage/TextBlockSaveLargeJpeg" Text="Large Jpeg ("/>
                                             <TextBlock Text="{Binding SelectedImageViewModel.Post.Width}"/>
                                             <TextBlock Text="x"/>
                                             <TextBlock Text="{Binding SelectedImageViewModel.Post.Height}"/>
@@ -415,7 +415,7 @@
                     </UserControl>
                 </Button>
 
-                <Button x:Name="UnfavoriteButton" Height="48" Width="48" Style="{StaticResource ButtonStyleNoBorder}"  Padding="0"
+                <Button x:Uid="/BooruImagePage/ButtonUnfavorite" x:Name="UnfavoriteButton" Height="48" Width="48" Style="{StaticResource ButtonStyleNoBorder}"  Padding="0"
                         ToolTipService.ToolTip="Unfavorite" Click="UnfavoriteButton_Click" Foreground="Gold" 
                         Visibility="{Binding SelectedImageViewModel.IsFavorited, Converter={StaticResource BooleanToVisibilityConverter}}">
                     <UserControl Height="48" Width="48" HorizontalAlignment="Center" VerticalAlignment="Center">
@@ -429,7 +429,7 @@
                 </Button>
 
 
-                <Button x:Name="FavoriteButton" Height="48" Width="48" Style="{StaticResource ButtonStyleNoBorder}"  Padding="0"
+                <Button x:Uid="/BooruImagePage/ButtonFavorite" x:Name="FavoriteButton" Height="48" Width="48" Style="{StaticResource ButtonStyleNoBorder}"  Padding="0"
                         ToolTipService.ToolTip="Favorite" Click="FavoriteButton_Click" Foreground="White"
                         Visibility="{Binding SelectedImageViewModel.IsFavorited, Converter={StaticResource BooleanToInvisibilityConverter}}">
                     <UserControl Height="48" Width="48" HorizontalAlignment="Center" VerticalAlignment="Center">
@@ -444,7 +444,7 @@
 
 
 
-                <Button Height="48" Width="48"  Foreground="White"  Padding="0"
+                <Button x:Uid="/BooruImagePage/ButtonSetWallpaper" Height="48" Width="48"  Foreground="White"  Padding="0"
                         Style="{StaticResource ButtonStyleNoBorder}" Click="SetWallPaperButton_Click" ToolTipService.ToolTip="Set as WallPaper">
                     <UserControl Height="48" Width="48" HorizontalAlignment="Center" VerticalAlignment="Center">
 
@@ -458,7 +458,7 @@
 
 
 
-                <Button Height="48" Width="48" Foreground="White"  Padding="0"
+                <Button x:Uid="/BooruImagePage/ButtonSetLockScreen" Height="48" Width="48" Foreground="White"  Padding="0"
                         Click="SetLockScreenButton_Click" ToolTipService.ToolTip="Set as LockScreen" Style="{StaticResource ButtonStyleNoBorder}">
                     <UserControl Height="48" Width="48" HorizontalAlignment="Center" VerticalAlignment="Center">
 
@@ -471,7 +471,7 @@
                 </Button>
 
 
-                <Button x:Name="MoreButton" Height="48" Width="48" Style="{StaticResource ButtonStyleNoBorder}" Foreground="White"  Padding="0"
+                <Button x:Uid="/BooruImagePage/ButtonMore" x:Name="MoreButton" Height="48" Width="48" Style="{StaticResource ButtonStyleNoBorder}" Foreground="White"  Padding="0"
                         ToolTipService.ToolTip="More" Click="MoreButton_Click">
                     <UserControl Height="48" Width="48" HorizontalAlignment="Center" VerticalAlignment="Center">
 

@@ -285,4 +285,7 @@
   <data name="StackPanelHeaderSetting.Tag" xml:space="preserve">
     <value>設定</value>
   </data>
+  <data name="AppBarButtonFavoriteRefresh.Label" xml:space="preserve">
+    <value>重新整理</value>
+  </data>
 </root>

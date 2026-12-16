@@ -831,7 +831,7 @@ namespace PRPR.BooruViewer.Models.Global
             {
                 try
                 {
-                    await new MessageDialog(ex.Message, "Cannot update background task").ShowAsync();
+                    await new MessageDialog(ex.Message, PRPR.Common.Localized.Get("BooruSettingPage", "DialogBackgroundTaskFailed")).ShowAsync();
                 }
                 catch (Exception dialogException)
                 {

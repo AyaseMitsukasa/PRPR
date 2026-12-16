@@ -88,7 +88,7 @@ namespace PRPR.BooruViewer.Views
             }
             catch (Exception ex)
             {
-                await new MessageDialog(ex.Message, "Lockscreen refresh failed").ShowAsync();
+                await new MessageDialog(ex.Message, PRPR.Common.Localized.Get("BooruSettingPage", "DialogLockScreenRefreshFailed")).ShowAsync();
             }
         }
 
@@ -234,7 +234,7 @@ $"You have 90% chance to get a new image for {Search(0.90, timeSpans)} minutes.\
             }
             catch (Exception ex)
             {
-                await new MessageDialog(ex.Message, "Error").ShowAsync();
+                await new MessageDialog(ex.Message, PRPR.Common.Localized.Get("BooruImagePage", "DialogErrorTitle")).ShowAsync();
             }
         }
 
