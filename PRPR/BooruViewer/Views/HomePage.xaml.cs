@@ -153,14 +153,18 @@ namespace PRPR.BooruViewer.Views
             }
         }
 
-        private void ApplyPendingBrowseOffset()
+        /// <returns>The offset scrolled to, or null if there was none to restore</returns>
+        private double? ApplyPendingBrowseOffset()
         {
             if (_pendingBrowseOffset is double offset)
             {
                 _pendingBrowseOffset = null;
                 BrowsePanel.UpdateLayout();
                 BrowseScrollViewer.ChangeView(null, offset, null, true);
+                PRPR.Common.Diagnostics.Event($"browse level restored offset {offset:0}");
+                return offset;
             }
+            return null;
         }
 
         #endregion
@@ -222,7 +226,7 @@ namespace PRPR.BooruViewer.Views
         private void Page_Loaded(object sender, RoutedEventArgs e)
         {
             // Coming back from a picture to a level whose list had to be put back
-            ApplyPendingBrowseOffset();
+            var restoredOffset = ApplyPendingBrowseOffset();
 
             try
             {
@@ -277,7 +281,10 @@ namespace PRPR.BooruViewer.Views
                             if (panelItems != null && index >= 0 && index < panelItems.Count)
                             {
                                 // Scroll into the index of last opened page
-                                panel.ScrollIntoView(panelItems[index], ScrollIntoViewAlignment.Default);
+                                // The offset just restored has not reached the ScrollViewer yet: judge
+                                // from it, or the old offset would scroll the picture to the edge
+                                panel.ScrollIntoView(panelItems[index], ScrollIntoViewAlignment.Default,
+                                    panel == BrowsePanel ? restoredOffset : null);
                                 panel.UpdateLayout();
                             }
 

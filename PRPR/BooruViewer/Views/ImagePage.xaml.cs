@@ -249,21 +249,98 @@ namespace PRPR.BooruViewer.Views
                         var mainPreview = container.ContentTemplateRoot as Grid;
                         var srollViewer = mainPreview.Children.First() as ScrollViewer;
                         var imageGrid = srollViewer.Content as Grid;
-                        // Prepare backward connected animation
-                        if (!animation.TryStart(imageGrid))
+                        if (srollViewer.ActualWidth > 0 && srollViewer.ActualHeight > 0)
                         {
-                            readyForConnectedAnimation = false;
+                            FitImageGrid(srollViewer, srollViewer.ActualWidth, srollViewer.ActualHeight);
                         }
-                        else
-                        {
-                            readyForConnectedAnimation = true;
-                        }
+                        StartWhenLaidOut(animation, srollViewer, imageGrid);
+                        readyForConnectedAnimation = true;
                     }
                 }
             }
             catch (Exception ex)
             {
 
+            }
+        }
+
+        ConnectedAnimation _waitingAnimation = null;
+
+        /// <summary>
+        /// Start the connected animation only once the picture box has its final size and sits in
+        /// the middle of the view. Started earlier, the animation flies to where the box is at
+        /// that moment (at the top, or smaller) and the picture then jumps to its real place.
+        /// </summary>
+        private void StartWhenLaidOut(ConnectedAnimation animation, ScrollViewer scrollViewer, FrameworkElement imageGrid)
+        {
+            if (_waitingAnimation == animation)
+            {
+                return;
+            }
+            _waitingAnimation = animation;
+
+            var watch = Stopwatch.StartNew();
+            EventHandler<object> handler = null;
+            void TryStartNow(bool force)
+            {
+                if (_waitingAnimation != animation)
+                {
+                    imageGrid.LayoutUpdated -= handler;
+                    return;
+                }
+
+                var laidOut = IsLaidOut(scrollViewer, imageGrid, out var where);
+                if (!laidOut && !force)
+                {
+                    return;
+                }
+
+                imageGrid.LayoutUpdated -= handler;
+                _waitingAnimation = null;
+                var started = animation.TryStart(imageGrid);
+                if (!started)
+                {
+                    readyForConnectedAnimation = false;
+                }
+                PRPR.Common.Diagnostics.Event($"anim start={started} laidout={laidOut} waited={watch.ElapsedMilliseconds}ms {where}");
+            }
+
+            handler = (s, e) => TryStartNow(watch.ElapsedMilliseconds > 600);
+            if (IsLaidOut(scrollViewer, imageGrid, out _))
+            {
+                TryStartNow(false);
+            }
+            else
+            {
+                imageGrid.LayoutUpdated += handler;
+            }
+        }
+
+        private static bool IsLaidOut(ScrollViewer scrollViewer, FrameworkElement imageGrid, out string where)
+        {
+            where = "";
+            try
+            {
+                var w = imageGrid.ActualWidth;
+                var h = imageGrid.ActualHeight;
+                var p = imageGrid.TransformToVisual(scrollViewer).TransformPoint(new Point(0, 0));
+                where = $"box {w:0}x{h:0} at {p.X:0},{p.Y:0} want {imageGrid.Width:0}x{imageGrid.Height:0} view {scrollViewer.ActualWidth:0}x{scrollViewer.ActualHeight:0}";
+                if (w <= 0 || h <= 0)
+                {
+                    return false;
+                }
+                if (double.IsNaN(imageGrid.Width) || double.IsNaN(imageGrid.Height))
+                {
+                    // The post has no size to fit the box with: take it as it is
+                    return true;
+                }
+                return Math.Abs(w - imageGrid.Width) < 1 && Math.Abs(h - imageGrid.Height) < 1 &&
+                    Math.Abs(p.X - (scrollViewer.ActualWidth - w) / 2) < 2 &&
+                    Math.Abs(p.Y - (scrollViewer.ActualHeight - h) / 2) < 2;
+            }
+            catch (Exception)
+            {
+                return false;
             }
         }
 

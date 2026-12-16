@@ -577,6 +577,13 @@ namespace PRPR.Common.Controls
 
         public void ScrollIntoView(object item, ScrollIntoViewAlignment alignment)
         {
+            ScrollIntoView(item, alignment, null);
+        }
+
+        /// <param name="currentOffset">The offset to judge from instead of the ScrollViewer's own,
+        /// when a ChangeView has just been asked for and has not happened yet</param>
+        public void ScrollIntoView(object item, ScrollIntoViewAlignment alignment, double? currentOffset)
+        {
             if (ItemsSource is IList items)
             {
                 int index = items.IndexOf(item);
@@ -593,12 +600,13 @@ namespace PRPR.Common.Controls
                             double top = row == null ? 0 : row.Top;
                             double bottom = row == null ? RowHeight : row.Top + row.Height;
 
-                            if (ParentScrollViewer.VerticalOffset + ParentScrollViewer.ViewportHeight + ParentScrollViewer.Margin.Top < bottom)
+                            var offset = currentOffset ?? ParentScrollViewer.VerticalOffset;
+                            if (offset + ParentScrollViewer.ViewportHeight + ParentScrollViewer.Margin.Top < bottom)
                             {
                                 // The target is below the viewport, align the item to the button of viewport
                                 ParentScrollViewer.ChangeView(null, bottom - ParentScrollViewer.ViewportHeight - ParentScrollViewer.Margin.Top, null, true);
                             }
-                            else if (top < ParentScrollViewer.VerticalOffset)
+                            else if (top < offset)
                             {
                                 // The target is above the viewport, align the item to the top of viewport
                                 ParentScrollViewer.ChangeView(null, top, null, true);
