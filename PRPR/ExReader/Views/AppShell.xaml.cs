@@ -94,6 +94,7 @@ namespace PRPR.ExReader.Views
             if (AppFrame.CanGoBack)
             {
                 e.Handled = true;
+                if (PRPR.Common.BackInterceptor.TryIntercept()) return;
                 AppFrame.GoBack();
             }
         }

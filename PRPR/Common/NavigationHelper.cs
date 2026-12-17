@@ -188,6 +188,7 @@ namespace PRPR.Common
         /// </summary>
         public virtual void GoBack()
         {
+            if (PRPR.Common.BackInterceptor.TryIntercept()) return;
             if (this.Frame != null && this.Frame.CanGoBack) this.Frame.GoBack();
         }
         /// <summary>

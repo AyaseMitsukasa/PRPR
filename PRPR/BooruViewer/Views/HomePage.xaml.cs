@@ -283,8 +283,10 @@ namespace PRPR.BooruViewer.Views
                                 // Scroll into the index of last opened page
                                 // The offset just restored has not reached the ScrollViewer yet: judge
                                 // from it, or the old offset would scroll the picture to the edge
+                                // Only if the picture is out of sight (flipped to another one): a
+                                // picture half under the header stays where the user left it
                                 panel.ScrollIntoView(panelItems[index], ScrollIntoViewAlignment.Default,
-                                    panel == BrowsePanel ? restoredOffset : null);
+                                    panel == BrowsePanel ? restoredOffset : null, true);
                                 panel.UpdateLayout();
                             }
 
@@ -560,14 +562,25 @@ namespace PRPR.BooruViewer.Views
             var container = panel.ContainerFromItem(e.ClickedItem);
             if (container != null)
             {
-                var root = (container as ContentControl).ContentTemplateRoot;
-                var image = (UIElement)(root as FrameworkElement).FindName("PreviewImage");
-
-                // Pre-fall creator has different image loading order
-                // unable to share same connected animation code without breaking the UI
-                if (ApiInformation.IsApiContractPresent("Windows.Foundation.UniversalApiContract", 5))
+                // The picture page grows the picture out of this cell (its own animation, not the
+                // connected animation: that one flew a snapshot that landed and then jumped)
+                try
                 {
-                    ConnectedAnimationService.GetForCurrentView().PrepareToAnimate("PreviewImage", image);
+                    var cell = (FrameworkElement)container;
+                    var windowRoot = Window.Current.Content;
+                    var cellRect = cell.TransformToVisual(windowRoot).TransformBounds(new Rect(0, 0, cell.ActualWidth, cell.ActualHeight));
+                    var view = panel.ParentScrollViewer;
+                    var visibleRect = cellRect;
+                    if (view != null)
+                    {
+                        visibleRect.Intersect(view.TransformToVisual(windowRoot).TransformBounds(new Rect(0, 0, view.ActualWidth, view.ActualHeight)));
+                    }
+                    ImagePage.RevealFull = cellRect;
+                    ImagePage.RevealTile = visibleRect.IsEmpty ? cellRect : visibleRect;
+                }
+                catch (Exception)
+                {
+                    ImagePage.RevealFull = ImagePage.RevealTile = null;
                 }
             }
 

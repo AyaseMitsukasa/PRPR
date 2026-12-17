@@ -59,9 +59,22 @@ namespace PRPR.BooruViewer.Views
         private void Top3_Click(object sender, RoutedEventArgs e)
         {
 
-            // No connected animation here: the featured pictures are shown cropped, and flying
-            // the whole picture out of (and back into) the cropped tile grew past the tile,
-            // shrank and flashed. HomePage cancels the way back too.
+            // The featured pictures are shown cropped. The picture page grows the picture out of
+            // the tile with its own animation (the connected animation could only fly the whole
+            // picture, which grew past the tile, shrank and flashed): it needs the tile and where
+            // the whole picture sits behind it.
+            try
+            {
+                var cropper = ((Border)((Button)sender).Content).Child as ImageCropper;
+                var windowRoot = Window.Current.Content;
+                var inside = cropper.ImageInside;
+                ImagePage.RevealTile = cropper.TransformToVisual(windowRoot).TransformBounds(new Rect(0, 0, cropper.ActualWidth, cropper.ActualHeight));
+                ImagePage.RevealFull = inside.TransformToVisual(windowRoot).TransformBounds(new Rect(0, 0, inside.ActualWidth, inside.ActualHeight));
+            }
+            catch (Exception)
+            {
+                ImagePage.RevealTile = ImagePage.RevealFull = null;
+            }
 
 
 

@@ -577,12 +577,13 @@ namespace PRPR.Common.Controls
 
         public void ScrollIntoView(object item, ScrollIntoViewAlignment alignment)
         {
-            ScrollIntoView(item, alignment, null);
+            ScrollIntoView(item, alignment, null, false);
         }
 
         /// <param name="currentOffset">The offset to judge from instead of the ScrollViewer's own,
         /// when a ChangeView has just been asked for and has not happened yet</param>
-        public void ScrollIntoView(object item, ScrollIntoViewAlignment alignment, double? currentOffset)
+        /// <param name="onlyIfOutOfSight">Leave the view alone if any part of the item shows</param>
+        public void ScrollIntoView(object item, ScrollIntoViewAlignment alignment, double? currentOffset, bool onlyIfOutOfSight)
         {
             if (ItemsSource is IList items)
             {
@@ -601,6 +602,10 @@ namespace PRPR.Common.Controls
                             double bottom = row == null ? RowHeight : row.Top + row.Height;
 
                             var offset = currentOffset ?? ParentScrollViewer.VerticalOffset;
+                            if (onlyIfOutOfSight && bottom > offset && top < offset + ParentScrollViewer.ViewportHeight)
+                            {
+                                break;
+                            }
                             if (offset + ParentScrollViewer.ViewportHeight + ParentScrollViewer.Margin.Top < bottom)
                             {
                                 // The target is below the viewport, align the item to the button of viewport

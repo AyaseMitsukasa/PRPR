@@ -208,6 +208,7 @@
     <Compile Include="Common\Extensions\ScrollViewerOverflow.cs" />
     <Compile Include="Common\Diagnostics.cs" />
     <Compile Include="Common\Localized.cs" />
+    <Compile Include="Common\BackInterceptor.cs" />
     <Compile Include="Common\FilteredCollection.cs" />
     <Compile Include="Common\IConfigableFilter.cs" />
     <Compile Include="Common\Models\Global\AppSettings.cs" />
@@ -322,6 +323,9 @@
       <DependentUpon>HomePage.xaml</DependentUpon>
     </Compile>
     <Compile Include="BooruViewer\Views\ImagePage.xaml.cs">
+      <DependentUpon>ImagePage.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="BooruViewer\Views\ImagePage.CropReveal.cs">
       <DependentUpon>ImagePage.xaml</DependentUpon>
     </Compile>
     <Compile Include="BooruViewer\Views\LockScreenPreviewPage.xaml.cs">

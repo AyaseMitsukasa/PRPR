@@ -247,6 +247,7 @@ namespace PRPR.ExReader.Controls
             {
                 if ((Window.Current.Content as AppShell).AppFrame.CanGoBack)
                 {
+                    if (PRPR.Common.BackInterceptor.TryIntercept()) return;
                     (Window.Current.Content as AppShell).AppFrame.GoBack();
                 }
 

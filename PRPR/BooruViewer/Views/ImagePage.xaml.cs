@@ -65,12 +65,16 @@ namespace PRPR.BooruViewer.Views
         protected override void OnNavigatedTo(NavigationEventArgs e)
         {
             PRPR.Common.Diagnostics.Event($"nav image {e.NavigationMode}");
+            CropReveal_OnNavigatedTo(e);
             this.navigationHelper.OnNavigatedTo(e);
         }
 
         protected override void OnNavigatedFrom(NavigationEventArgs e)
         {
             this.navigationHelper.OnNavigatedFrom(e);
+            CropReveal_OnNavigatedFrom(e);
+            var cropBackUsed = _cropBackUsed;
+            _cropBackUsed = false;
 
             if (e.NavigationMode == NavigationMode.Back)
             {
@@ -84,7 +88,8 @@ namespace PRPR.BooruViewer.Views
                 // Prepare backward transition connected animation
                 // Pre-fall creator has different image loading order
                 // unable to share same connected animation code without breaking the UI
-                if (ApiInformation.IsApiContractPresent("Windows.Foundation.UniversalApiContract", 5))
+                // (not after the picture already shrank back into its cell or tile)
+                if (!cropBackUsed && ApiInformation.IsApiContractPresent("Windows.Foundation.UniversalApiContract", 5))
                 {
                     if (FlipView.SelectedIndex >= 0)
                     {
@@ -241,19 +246,36 @@ namespace PRPR.BooruViewer.Views
                 }
 
 
-                var animation = ConnectedAnimationService.GetForCurrentView().GetAnimation("PreviewImage");
-                if (animation != null)
+                if (FlipView.SelectedIndex >= 0)
                 {
-                    if (FlipView.SelectedIndex >= 0)
+                    var mainPreview = container.ContentTemplateRoot as Grid;
+                    var srollViewer = mainPreview.Children.First() as ScrollViewer;
+                    var imageGrid = srollViewer.Content as Grid;
+                    if (srollViewer.ActualWidth > 0 && srollViewer.ActualHeight > 0)
                     {
-                        var mainPreview = container.ContentTemplateRoot as Grid;
-                        var srollViewer = mainPreview.Children.First() as ScrollViewer;
-                        var imageGrid = srollViewer.Content as Grid;
-                        if (srollViewer.ActualWidth > 0 && srollViewer.ActualHeight > 0)
+                        FitImageGrid(srollViewer, srollViewer.ActualWidth, srollViewer.ActualHeight);
+                    }
+
+                    // Opened from a list cell or a featured tile: grow the picture out of it
+                    if (TryStartCropReveal(srollViewer, imageGrid))
+                    {
+                        readyForConnectedAnimation = true;
+                        return;
+                    }
+
+                    var animation = ConnectedAnimationService.GetForCurrentView().GetAnimation("PreviewImage");
+                    if (animation != null)
+                    {
+                        var waited = Stopwatch.StartNew();
+                        RunWhenLaidOut(srollViewer, imageGrid, laidOut =>
                         {
-                            FitImageGrid(srollViewer, srollViewer.ActualWidth, srollViewer.ActualHeight);
-                        }
-                        StartWhenLaidOut(animation, srollViewer, imageGrid);
+                            var started = animation.TryStart(imageGrid);
+                            if (!started)
+                            {
+                                readyForConnectedAnimation = false;
+                            }
+                            PRPR.Common.Diagnostics.Event($"anim start={started} laidout={laidOut} waited={waited.ElapsedMilliseconds}ms");
+                        });
                         readyForConnectedAnimation = true;
                     }
                 }
@@ -264,28 +286,29 @@ namespace PRPR.BooruViewer.Views
             }
         }
 
-        ConnectedAnimation _waitingAnimation = null;
+        object _layoutWaitToken = null;
 
         /// <summary>
-        /// Start the connected animation only once the picture box has its final size and sits in
-        /// the middle of the view. Started earlier, the animation flies to where the box is at
-        /// that moment (at the top, or smaller) and the picture then jumps to its real place.
+        /// Run the opening animation only once the picture box has its final size and sits in the
+        /// middle of the view (at most about 0.7 s later). Started earlier, it flies to where the
+        /// box is at that moment and the picture then jumps to its real place.
         /// </summary>
-        private void StartWhenLaidOut(ConnectedAnimation animation, ScrollViewer scrollViewer, FrameworkElement imageGrid)
+        private void RunWhenLaidOut(ScrollViewer scrollViewer, FrameworkElement imageGrid, Action<bool> start)
         {
-            if (_waitingAnimation == animation)
-            {
-                return;
-            }
-            _waitingAnimation = animation;
+            var token = new object();
+            _layoutWaitToken = token;
 
             var watch = Stopwatch.StartNew();
             EventHandler<object> handler = null;
-            void TryStartNow(bool force)
+            DispatcherTimer timer = null;
+            void TryNow(bool force)
             {
-                if (_waitingAnimation != animation)
+                if (_layoutWaitToken != token)
                 {
+                    // Superseded by another open: do not leave the box hidden
                     imageGrid.LayoutUpdated -= handler;
+                    timer?.Stop();
+                    imageGrid.Opacity = 1;
                     return;
                 }
 
@@ -296,24 +319,53 @@ namespace PRPR.BooruViewer.Views
                 }
 
                 imageGrid.LayoutUpdated -= handler;
-                _waitingAnimation = null;
-                var started = animation.TryStart(imageGrid);
-                if (!started)
-                {
-                    readyForConnectedAnimation = false;
-                }
-                PRPR.Common.Diagnostics.Event($"anim start={started} laidout={laidOut} waited={watch.ElapsedMilliseconds}ms {where}");
+                timer?.Stop();
+                _layoutWaitToken = null;
+                PRPR.Common.Diagnostics.Event($"open laidout={laidOut} waited={watch.ElapsedMilliseconds}ms {where}");
+                start(laidOut);
+                LogLayoutFor(scrollViewer, imageGrid, 1500);
             }
 
-            handler = (s, e) => TryStartNow(watch.ElapsedMilliseconds > 600);
             if (IsLaidOut(scrollViewer, imageGrid, out _))
             {
-                TryStartNow(false);
+                TryNow(false);
+                return;
             }
-            else
+            handler = (s, e) => TryNow(false);
+            imageGrid.LayoutUpdated += handler;
+            timer = new DispatcherTimer() { Interval = TimeSpan.FromMilliseconds(700) };
+            timer.Tick += (s, e) => TryNow(true);
+            timer.Start();
+        }
+
+        /// <summary>Event log: every change of the picture box's place, size or zoom for a while after opening.</summary>
+        private void LogLayoutFor(ScrollViewer scrollViewer, FrameworkElement imageGrid, int milliseconds)
+        {
+            if (!PRPR.Common.Diagnostics.EventLogOn)
             {
-                imageGrid.LayoutUpdated += handler;
+                return;
             }
+            var watch = Stopwatch.StartNew();
+            string last = null;
+            EventHandler<object> rendering = null;
+            rendering = (s, e) =>
+            {
+                if (watch.ElapsedMilliseconds > milliseconds)
+                {
+                    Windows.UI.Xaml.Media.CompositionTarget.Rendering -= rendering;
+                    return;
+                }
+                IsLaidOut(scrollViewer, imageGrid, out var where);
+                var images = string.Join(" ", (imageGrid as Panel)?.Children.OfType<Image>()
+                    .Select(i => $"{i.Name}:{i.ActualWidth:0}x{i.ActualHeight:0}") ?? Enumerable.Empty<string>());
+                var now = $"{where} zoom={scrollViewer.ZoomFactor:0.00} off={scrollViewer.HorizontalOffset:0},{scrollViewer.VerticalOffset:0} {images}";
+                if (now != last)
+                {
+                    PRPR.Common.Diagnostics.Event($"open +{watch.ElapsedMilliseconds}ms {now}");
+                    last = now;
+                }
+            };
+            Windows.UI.Xaml.Media.CompositionTarget.Rendering += rendering;
         }
 
         private static bool IsLaidOut(ScrollViewer scrollViewer, FrameworkElement imageGrid, out string where)
