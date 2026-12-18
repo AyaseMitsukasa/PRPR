@@ -52,8 +52,16 @@ namespace PRPR.BooruViewer.Views
             }
             if (_autoJpegFor != null)
             {
-                // Flipped away: let go of the last picture's full-size bitmap
-                _autoJpegFor.JpegDisplayNeeded = false;
+                // Another picture is on screen: let go of the last one's full-size bitmap, once
+                // the flip view is done with changing over
+                var last = _autoJpegFor;
+                var ignored = Dispatcher.RunAsync(Windows.UI.Core.CoreDispatcherPriority.Low, () =>
+                {
+                    if (_autoJpegFor != last)
+                    {
+                        last.JpegDisplayNeeded = false;
+                    }
+                });
             }
             _autoJpegFor = image;
             _autoJpegTicks = 0;

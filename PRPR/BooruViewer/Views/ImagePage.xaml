@@ -292,7 +292,10 @@
                                        ImageOpened="SampleImage_ImageOpened"
                                        DataContextChanged="SampleUrl_DataContextChanged"/>
 
-                                <Image x:Name="JpegImage" Stretch="Uniform" x:Load="{x:Bind Mode=OneWay, Path=JpegDisplayNeeded}"
+                                <!-- Always there, empty until wanted. It used to be created and removed with
+                                     x:Load, and the app crashed when the next picture opened after this
+                                     one had been shown -->
+                                <Image x:Name="JpegImage" Stretch="Uniform" Source="{Binding JpegSource}" Opacity="0"
                                        VerticalAlignment="Center" HorizontalAlignment="Center"
                                        ImageOpened="JpegImage_ImageOpened"
                                        DataContextChanged="JpegImage_DataContextChanged"/>

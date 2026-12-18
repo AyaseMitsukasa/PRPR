@@ -436,13 +436,49 @@ namespace PRPR.BooruViewer.ViewModels
                     return;
                 }
                 _jpegDisplayNeeded = value;
-                if (!value)
+                if (value)
+                {
+                    JpegSource = CreateJpeg();
+                }
+                else
                 {
                     JpegShown = false;
                     JpegLoadProgress = 0;
+                    JpegSource = null;
                 }
                 NotifyPropertyChanged(nameof(JpegDisplayNeeded));
             }
+        }
+
+
+        private Windows.UI.Xaml.Media.Imaging.BitmapImage _jpegSource = null;
+
+        /// <summary>The full-size JPEG while it is wanted (JpegDisplayNeeded), otherwise null.</summary>
+        public Windows.UI.Xaml.Media.Imaging.BitmapImage JpegSource
+        {
+            get => _jpegSource;
+            private set
+            {
+                _jpegSource = value;
+                NotifyPropertyChanged(nameof(JpegSource));
+            }
+        }
+
+        private Windows.UI.Xaml.Media.Imaging.BitmapImage CreateJpeg()
+        {
+            if (string.IsNullOrEmpty(Post?.JpegUrl))
+            {
+                return null;
+            }
+            var bitmap = new Windows.UI.Xaml.Media.Imaging.BitmapImage(new Uri(Post.JpegUrl));
+            bitmap.DownloadProgress += (s, e) =>
+            {
+                if (_jpegSource == bitmap)
+                {
+                    JpegLoadProgress = e.Progress;
+                }
+            };
+            return bitmap;
         }
 
 

@@ -883,29 +883,17 @@ namespace PRPR.BooruViewer.Views
             }
         }
 
-        private void JpegImage_DownloadProgress(object sender, DownloadProgressEventArgs e)
-        {
-            var bitmap = sender as BitmapImage;
-            var image = ImagesViewModel.Images.FirstOrDefault(o => o.Post.JpegUrl == bitmap.UriSource.OriginalString);
-            if (image != null)
-            {
-                image.JpegLoadProgress = e.Progress;
-            }
-        }
-
         private void JpegImage_DataContextChanged(FrameworkElement sender, DataContextChangedEventArgs args)
         {
-            if (args.NewValue as ImageViewModel != null)
+            // Another picture uses this element now: transparent until its JPEG has loaded
+            var jpeg = (Image)sender;
+            if (args.NewValue is ImageViewModel image && image.JpegShown)
             {
-                var url = (args.NewValue as ImageViewModel).Post.JpegUrl;
-                if ((sender as Image).Source is BitmapImage current && current.UriSource?.OriginalString == url)
-                {
-                    return;
-                }
-                var bitmap = new BitmapImage(new Uri(url));
-                bitmap.DownloadProgress += JpegImage_DownloadProgress;
-                HideJpeg(sender as Image);
-                (sender as Image).Source = bitmap;
+                jpeg.Opacity = 1;
+            }
+            else
+            {
+                HideJpeg(jpeg);
             }
         }
 

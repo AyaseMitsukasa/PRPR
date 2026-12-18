@@ -86,6 +86,7 @@ namespace PRPR
         private void App_UnhandledException(object sender, Windows.UI.Xaml.UnhandledExceptionEventArgs e)
         {
             e.Handled = false;
+            PRPR.Common.Diagnostics.Crash(e.Message, e.Exception);
 
             ToastService.ToastDebug("ERROR StackTrace", e.Exception.StackTrace);
             ToastService.ToastDebug("ERROR Exception", e.Exception.Message);

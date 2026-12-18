@@ -164,6 +164,22 @@ namespace PRPR.Common
 
         #endregion
 
+        /// <summary>The app is about to crash: write why to LocalState\crash.log, always, and the events so far.</summary>
+        public static void Crash(string message, Exception exception)
+        {
+            try
+            {
+                File.AppendAllText(Path.Combine(ApplicationData.Current.LocalFolder.Path, "crash.log"),
+                    $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} {message}\r\n{exception}\r\n\r\n");
+                Event("crash " + message);
+                FlushEvents();
+            }
+            catch
+            {
+                // Diagnostics must never break the app
+            }
+        }
+
         private static void FlushEvents()
         {
             List<string> lines;
