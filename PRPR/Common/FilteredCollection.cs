@@ -21,10 +21,43 @@ namespace PRPR.Common
         {
             this._source = source;
             this.filter = filter;
-            this.filter.PropertyChanged += Filter_PropertyChanged;
+            // Weakly: the filter is shared and lives for the whole app, and every search made a
+            // new list that stayed subscribed for ever, so each filter change re-filtered every
+            // list ever searched
+            WeakFilterListener.Attach(filter, this);
             Refilter();
 
 
+        }
+
+        private sealed class WeakFilterListener
+        {
+            private readonly WeakReference<FilteredCollection<T, TSource>> _target;
+            private readonly IConfigableFilter<T> _filter;
+
+            private WeakFilterListener(IConfigableFilter<T> filter, FilteredCollection<T, TSource> target)
+            {
+                _filter = filter;
+                _target = new WeakReference<FilteredCollection<T, TSource>>(target);
+            }
+
+            public static void Attach(IConfigableFilter<T> filter, FilteredCollection<T, TSource> target)
+            {
+                var listener = new WeakFilterListener(filter, target);
+                filter.PropertyChanged += listener.OnChanged;
+            }
+
+            private void OnChanged(object sender, PropertyChangedEventArgs e)
+            {
+                if (_target.TryGetTarget(out var target))
+                {
+                    target.Filter_PropertyChanged(sender, e);
+                }
+                else
+                {
+                    _filter.PropertyChanged -= OnChanged;
+                }
+            }
         }
 
         private void Filter_PropertyChanged(object sender, System.ComponentModel.PropertyChangedEventArgs e)
@@ -56,6 +89,7 @@ namespace PRPR.Common
 
         private void Refilter()
         {
+            PRPR.Common.Diagnostics.Phase($"filter refilter source={Source?.Count() ?? 0}");
             var newSourceItems = Source == null
                 ? new List<T>()
                 : Source.Where(filter.Function).ToList();
@@ -121,6 +155,7 @@ namespace PRPR.Common
         {
             try
             {
+                PRPR.Common.Diagnostics.Phase($"filter loadmore count={this.Count}");
                 var oldFilteredCount = this.Count;
                 var sourceCountCursor = Source?.Count() ?? 0;
                 var pendingFilteredItems = Source == null
@@ -133,7 +168,9 @@ namespace PRPR.Common
                     Source.HasMoreItems &&
                     attempts < 4)
                 {
+                    PRPR.Common.Diagnostics.Phase($"filter loadmore source attempt={attempts}");
                     var loadResult = await Source.LoadMoreItemsAsync(count);
+                    PRPR.Common.Diagnostics.Phase($"filter loadmore source got={loadResult.Count}");
                     var newSourceCount = Source.Count();
                     if (newSourceCount <= sourceCountCursor || loadResult.Count == 0)
                     {
@@ -147,6 +184,7 @@ namespace PRPR.Common
 
                 if (oldFilteredCount == this.Count)
                 {
+                    PRPR.Common.Diagnostics.Phase($"filter append {pendingFilteredItems.Count}");
                     AppendFilteredItems(pendingFilteredItems);
 
                     return new LoadMoreItemsResult { Count = (uint)(this.Count - oldFilteredCount) };

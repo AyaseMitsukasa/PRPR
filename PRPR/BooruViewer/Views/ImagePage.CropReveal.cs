@@ -29,10 +29,14 @@ namespace PRPR.BooruViewer.Views
         /// <summary>Where the whole picture sits (mostly hidden) behind the tile, in window coordinates.</summary>
         public static Rect? RevealFull { get; set; }
 
+        /// <summary>The cell or tile itself: hidden while the picture flies back into it.</summary>
+        public static UIElement RevealSource { get; set; }
+
         sealed class CropReveal
         {
             public Rect Tile;
             public Rect Full;
+            public WeakReference<UIElement> Source;
         }
 
         // Per back stack level: the page object is shared by every picture page in the stack
@@ -52,7 +56,12 @@ namespace PRPR.BooruViewer.Views
                 CropReveals.Remove(level);
                 if (RevealTile is Rect tile && RevealFull is Rect full && tile.Width > 0 && full.Width > 0)
                 {
-                    CropReveals[level] = new CropReveal() { Tile = tile, Full = full };
+                    CropReveals[level] = new CropReveal()
+                    {
+                        Tile = tile,
+                        Full = full,
+                        Source = RevealSource != null ? new WeakReference<UIElement>(RevealSource) : null
+                    };
                     _cropRevealPending = true;
                 }
                 else
@@ -66,6 +75,7 @@ namespace PRPR.BooruViewer.Views
             }
             RevealTile = null;
             RevealFull = null;
+            RevealSource = null;
 
             CropReveals.TryGetValue(level, out _cropReveal);
             BackInterceptor.Handler = _cropReveal != null ? (Func<bool>)TryCropBack : null;
@@ -162,17 +172,52 @@ namespace PRPR.BooruViewer.Views
                     return false;
                 }
 
-                var reveal = _cropReveal;
-                PlayCrop(imageGrid, reveal, true, () =>
+                // The list page comes back straight away and the picture shrinks into its cell
+                // over it: before, the picture shrank on the picture page and the whole list
+                // appeared only at the very end, with nothing in between
+                var picture = CurrentPicture(imageGrid);
+                var box = imageGrid.TransformToVisual(Window.Current.Content)
+                    .TransformBounds(new Rect(0, 0, imageGrid.ActualWidth, imageGrid.ActualHeight));
+                if (picture == null || box.Width <= 0 || box.Height <= 0)
                 {
-                    BackInterceptor.Handler = null;
-                    _cropBackUsed = true;
-                    if (this.Frame.CanGoBack)
+                    return false;
+                }
+
+                var overlayImage = new Image()
+                {
+                    Source = picture,
+                    Stretch = Windows.UI.Xaml.Media.Stretch.Fill,
+                    Width = box.Width,
+                    Height = box.Height
+                };
+                Canvas.SetLeft(overlayImage, box.X);
+                Canvas.SetTop(overlayImage, box.Y);
+                var canvas = new Canvas() { IsHitTestVisible = false };
+                canvas.Children.Add(overlayImage);
+                var popup = new Windows.UI.Xaml.Controls.Primitives.Popup() { Child = canvas, IsHitTestVisible = false };
+
+                UIElement source = null;
+                _cropReveal.Source?.TryGetTarget(out source);
+
+                var reveal = _cropReveal;
+                popup.IsOpen = true;
+                BackInterceptor.Handler = null;
+                _cropBackUsed = true;
+                this.Frame.GoBack();
+                if (source != null)
+                {
+                    source.Opacity = 0;
+                }
+
+                PlayCrop(overlayImage, reveal, true, () =>
+                {
+                    if (source != null)
                     {
-                        this.Frame.GoBack();
+                        source.Opacity = 1;
                     }
-                    ResetCrop(imageGrid);
-                });
+                    popup.IsOpen = false;
+                    popup.Child = null;
+                }, box, overlayImage);
                 return true;
             }
             catch (Exception)
@@ -181,12 +226,30 @@ namespace PRPR.BooruViewer.Views
             }
         }
 
-        private void PlayCrop(FrameworkElement imageGrid, CropReveal reveal, bool reverse, Action done)
+        /// <summary>The best picture showing in the box right now: full size, sample or small one.</summary>
+        private static Windows.UI.Xaml.Media.ImageSource CurrentPicture(FrameworkElement imageGrid)
+        {
+            var images = (CropTarget(imageGrid) as Panel)?.Children.OfType<Image>().Reverse() ?? Enumerable.Empty<Image>();
+            foreach (var image in images)
+            {
+                if (image.Visibility == Visibility.Visible && image.Opacity > 0 &&
+                    image.Source is BitmapImage bitmap && bitmap.PixelWidth > 0)
+                {
+                    return bitmap;
+                }
+            }
+            return images.Select(i => i.Source).FirstOrDefault(s => s != null);
+        }
+
+        /// <param name="box">Where the animated element sits, if it is not laid out yet</param>
+        /// <param name="animateOn">The element to move, if not the box's inner grid</param>
+        private void PlayCrop(FrameworkElement imageGrid, CropReveal reveal, bool reverse, Action done,
+            Rect? box = null, FrameworkElement animateOn = null)
         {
             Rect f;
             try
             {
-                f = imageGrid.TransformToVisual(Window.Current.Content)
+                f = box ?? imageGrid.TransformToVisual(Window.Current.Content)
                     .TransformBounds(new Rect(0, 0, imageGrid.ActualWidth, imageGrid.ActualHeight));
             }
             catch (Exception)
@@ -214,7 +277,7 @@ namespace PRPR.BooruViewer.Views
             PRPR.Common.Diagnostics.Event($"crop reveal reverse={reverse} box {f} full {full} tile {tile} k={k:0.000}");
 
             // Measured on the box, animated on the grid inside it (see CropTarget)
-            var target = CropTarget(imageGrid);
+            var target = animateOn ?? CropTarget(imageGrid);
             ElementCompositionPreview.SetIsTranslationEnabled(target, true);
             var visual = ElementCompositionPreview.GetElementVisual(target);
             var compositor = visual.Compositor;

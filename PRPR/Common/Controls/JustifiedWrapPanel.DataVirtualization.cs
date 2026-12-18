@@ -16,8 +16,17 @@ namespace PRPR.Common.Controls
         bool loading = false;
 
 
+        // The items source whose last load brought nothing although it said it had more (every
+        // new picture filtered out, say): asking again on every layout pass downloaded page
+        // after page for ever. It waits for the user to scroll or for a new source.
+        object _noProgressSource = null;
+
 		public async Task CheckNeedMoreItemAsync()
         {
+            if (_noProgressSource != null && _noProgressSource == ItemsSource)
+            {
+                return;
+            }
             if (ParentScrollViewer != null && ParentScrollViewer.VerticalOffset > ParentScrollViewer.ScrollableHeight - LoadMoreTriggerViewportMultiplier * ParentScrollViewer.ViewportHeight &&
                 !loading && ItemsSource is ISupportIncrementalLoading && ((ISupportIncrementalLoading)ItemsSource).HasMoreItems)
             {
@@ -49,10 +58,17 @@ namespace PRPR.Common.Controls
                         try
                         {
                             PRPR.Common.Diagnostics.Event($"loadmore start {count}");
+                            PRPR.Common.Diagnostics.Phase($"panel loadmore {count}");
                             var loadResult = await items.LoadMoreItemsAsync(count);
                             PRPR.Common.Diagnostics.Event($"loadmore end {loadResult.Count}");
+                            PRPR.Common.Diagnostics.Phase($"panel loadmore end {loadResult.Count}");
                             if (loadResult.Count == 0)
                             {
+                                if (itemsSourceAtStart == ItemsSource)
+                                {
+                                    _noProgressSource = ItemsSource;
+                                    PRPR.Common.Diagnostics.Event("loadmore no progress: waiting for a scroll");
+                                }
                                 break;
                             }
 

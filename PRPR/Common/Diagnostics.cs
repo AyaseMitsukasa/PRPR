@@ -108,6 +108,62 @@ namespace PRPR.Common
             }
         }
 
+        #region Stall watchdog
+
+        // Code on the UI thread names what it is doing here (cheap: no I/O). When the UI thread
+        // stops answering, the watchdog logs this every second, so a hang shows where it is.
+        private static volatile string _phase = "";
+        private static long _phaseChanges;
+        private static System.Threading.Timer _watchdog;
+        private static long _pingSentAt;
+        private static int _pingPending;
+
+        /// <summary>eventlog=on: remember what the UI thread is doing, for the stall watchdog.</summary>
+        public static void Phase(string phase)
+        {
+            if (!EventLogOn)
+            {
+                return;
+            }
+            _phase = phase;
+            System.Threading.Interlocked.Increment(ref _phaseChanges);
+        }
+
+        private static void StartWatchdog(Windows.UI.Core.CoreDispatcher dispatcher)
+        {
+            if (_watchdog != null)
+            {
+                return;
+            }
+            _watchdog = new System.Threading.Timer(_ =>
+            {
+                var now = Stopwatch.GetTimestamp();
+                if (System.Threading.Interlocked.CompareExchange(ref _pingPending, 1, 0) == 0)
+                {
+                    _pingSentAt = now;
+                    var ignored = dispatcher.RunAsync(Windows.UI.Core.CoreDispatcherPriority.High, () =>
+                    {
+                        var waited = (Stopwatch.GetTimestamp() - _pingSentAt) * 1000.0 / Stopwatch.Frequency;
+                        if (waited > 2000)
+                        {
+                            Event($"ui stall ended after {waited:0}ms phase={_phase}");
+                        }
+                        System.Threading.Interlocked.Exchange(ref _pingPending, 0);
+                    });
+                }
+                else
+                {
+                    var stalled = (now - _pingSentAt) * 1000.0 / Stopwatch.Frequency;
+                    if (stalled > 2000)
+                    {
+                        Event($"ui stalled {stalled:0}ms phase={_phase} changes={System.Threading.Interlocked.Read(ref _phaseChanges)}");
+                    }
+                }
+            }, null, 1000, 1000);
+        }
+
+        #endregion
+
         private static void FlushEvents()
         {
             List<string> lines;
@@ -171,6 +227,7 @@ namespace PRPR.Common
                 try
                 {
                     // F12 anywhere in the app: the user marks the moment a stutter is seen
+                    StartWatchdog(Window.Current.CoreWindow.Dispatcher);
                     Window.Current.CoreWindow.Dispatcher.AcceleratorKeyActivated += (s, args) =>
                     {
                         if (args.VirtualKey == VirtualKey.F12 && args.EventType == Windows.UI.Core.CoreAcceleratorKeyEventType.KeyDown && !args.KeyStatus.WasKeyDown)

@@ -239,6 +239,8 @@ namespace PRPR.BooruViewer.ViewModels
         {
             _lastSearchKeyword = keyword;
             var version = ++_searchVersion;
+            PRPR.Common.Diagnostics.Phase($"search start v{version}");
+            PRPR.Common.Diagnostics.Event($"search start v{version}");
 
             // 如果标签数量超过6个，则不进行搜索
             if (keyword.Split(' ').Count(o => !String.IsNullOrWhiteSpace(o)) > 6)
@@ -311,6 +313,8 @@ namespace PRPR.BooruViewer.ViewModels
             }
 
             // 使用筛选器更新 SearchPosts 集合
+            PRPR.Common.Diagnostics.Phase($"search done v{version} posts={posts.Count}");
+            PRPR.Common.Diagnostics.Event($"search done v{version} posts={posts.Count}");
             SearchPosts = new FilteredCollection<Post, Posts>(posts, SearchPostFilter);
         }
 

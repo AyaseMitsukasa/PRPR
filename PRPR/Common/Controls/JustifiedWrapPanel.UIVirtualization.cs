@@ -139,6 +139,7 @@ namespace PRPR.Common.Controls
         void RevirtualizeAll()
         {
             var watch = PRPR.Common.Diagnostics.EventLogOn ? Stopwatch.StartNew() : null;
+            PRPR.Common.Diagnostics.Phase($"panel revirt {FirstActive}-{LastActive}");
             var realizedCount = 0;
             var recycledCount = 0;
             if (ItemsSource is IList items)
@@ -276,16 +277,17 @@ namespace PRPR.Common.Controls
             LastKeep = -1;
             FirstRealized = -1;
             LastRealized = -1;
-            while (Containers.Count != 0)
+            PRPR.Common.Diagnostics.Phase($"panel recycle all {Containers.Count}");
+            // (A while loop over Containers.First() never ended if an entry was null)
+            foreach (var container in Containers.ToList())
             {
-                var container = Containers.First();
                 if (container != null)
                 {
                     ClearContainerForItem(container, container.Content);
-                    Containers.Remove(container as ContentControl);
-                    RecycledContainers.Add(container as ContentControl);
+                    RecycledContainers.Add(container);
                 }
             }
+            Containers.Clear();
         }
     }
 }

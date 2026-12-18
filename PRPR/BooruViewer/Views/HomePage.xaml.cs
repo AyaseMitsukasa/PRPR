@@ -577,6 +577,7 @@ namespace PRPR.BooruViewer.Views
                     }
                     ImagePage.RevealFull = cellRect;
                     ImagePage.RevealTile = visibleRect.IsEmpty ? cellRect : visibleRect;
+                    ImagePage.RevealSource = cell;
                 }
                 catch (Exception)
                 {

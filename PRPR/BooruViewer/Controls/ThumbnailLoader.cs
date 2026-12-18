@@ -109,6 +109,7 @@ namespace PRPR.BooruViewer.Controls
 
         private static void Apply(Image image, bool allowRetry)
         {
+            PRPR.Common.Diagnostics.Phase("thumb apply");
             var post = GetPost(image);
             var url = post?.BrowseThumbnailUrl;
             if (string.IsNullOrEmpty(url))

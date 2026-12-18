@@ -70,6 +70,7 @@ namespace PRPR.BooruViewer.Views
                 var inside = cropper.ImageInside;
                 ImagePage.RevealTile = cropper.TransformToVisual(windowRoot).TransformBounds(new Rect(0, 0, cropper.ActualWidth, cropper.ActualHeight));
                 ImagePage.RevealFull = inside.TransformToVisual(windowRoot).TransformBounds(new Rect(0, 0, inside.ActualWidth, inside.ActualHeight));
+                ImagePage.RevealSource = cropper;
             }
             catch (Exception)
             {

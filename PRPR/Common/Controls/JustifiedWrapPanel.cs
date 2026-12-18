@@ -26,6 +26,7 @@ namespace PRPR.Common.Controls
 
         private async void ItemsSource_CollectionChanged(object sender, NotifyCollectionChangedEventArgs e)
         {
+            PRPR.Common.Diagnostics.Phase($"panel collection {e.Action} items={(ItemsSource as IList)?.Count ?? 0}");
             InvalidateLayoutCache();
             if (e.Action == NotifyCollectionChangedAction.Reset)
             {
@@ -92,6 +93,8 @@ namespace PRPR.Common.Controls
         public static async void OnItemSourceChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
         {
             var p = (d as JustifiedWrapPanel);
+            PRPR.Common.Diagnostics.Phase("panel items source changed");
+            p._noProgressSource = null;
             p.InvalidateLayoutCache();
 
 
@@ -377,6 +380,9 @@ namespace PRPR.Common.Controls
         private async void ParentScrollViewer_ViewChanging(object sender, ScrollViewerViewChangingEventArgs e)
         {
             UpdateSmoothWheel(e);
+            PRPR.Common.Diagnostics.Phase("panel view changing");
+            // The view moved: loading may try again
+            _noProgressSource = null;
 
             // Update the active range
             var top = e.FinalView.HorizontalOffset;
@@ -478,6 +484,7 @@ namespace PRPR.Common.Controls
         protected override Size MeasureOverride(Size availableSize)
         {
             var watch = PRPR.Common.Diagnostics.EventLogOn ? Stopwatch.StartNew() : null;
+            PRPR.Common.Diagnostics.Phase("panel measure");
             var size = MeasureCore(availableSize);
             if (watch != null && watch.Elapsed.TotalMilliseconds >= 1)
             {
@@ -531,6 +538,7 @@ namespace PRPR.Common.Controls
 
         protected override Size ArrangeOverride(Size finalSize)
         {
+            PRPR.Common.Diagnostics.Phase("panel arrange");
             foreach (var row in GetLayoutRows(finalSize.Width).Where(o => o.EndIndex >= FirstRealized && o.StartIndex <= LastRealized))
             {
                 ArrangeRow(row);
