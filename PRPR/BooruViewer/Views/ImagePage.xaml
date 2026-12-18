@@ -230,12 +230,10 @@
         <!--Background-->
         <FCU:Grid Grid.RowSpan="99" Grid.ColumnSpan="99">
             <Grid HorizontalAlignment="Center" VerticalAlignment="Center">
-                <!-- The glow: the small picture decoded tiny and stretched, which blurs it by itself.
-                     It used to be the picture under an acrylic brush, which at times stayed plain
-                     grey until something else on the page changed -->
-                <Image x:Name="GlowImage" Stretch="UniformToFill" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                <Image x:Name="Background" Stretch="UniformToFill" VerticalAlignment="Center" HorizontalAlignment="Center" 
+                       Source="{Binding SelectedImageViewModel.Post.PreviewUrl}" ImageOpened="Background_ImageOpened"/>
             </Grid>
-            <Rectangle Fill="#991F1F1F" />
+            <Rectangle x:Name="GlowAcrylic" Fill="{ThemeResource SystemControlChromeMediumAcrylicElementMediumBrush}" />
         </FCU:Grid>
 
         <!--TitleBar-->

@@ -49,6 +49,9 @@ namespace PRPR.BooruViewer.Views
         sealed class CropReveal
         {
             public Func<RevealPlace> Locate;
+
+            // Where the cell or tile was when the picture opened: the fallback on the way back
+            public RevealPlace Opened;
         }
 
         // Per back stack level: the page object is shared by every picture page in the stack
@@ -75,14 +78,6 @@ namespace PRPR.BooruViewer.Views
                 else
                 {
                     _cropRevealPending = false;
-                }
-
-                // A new picture starts with its buttons showing: the page is shared, and the
-                // buttons stayed hidden if they were hidden on the last picture
-                if (!ButtonsOverlaying && !DetailsOverlaying)
-                {
-                    ButtonsOverlaying = true;
-                    VisualStateManager.GoToState(CurrentImagePage, "ButtonsOnly", false);
                 }
             }
             else
@@ -128,6 +123,8 @@ namespace PRPR.BooruViewer.Views
             {
                 return false;
             }
+            _cropReveal.Opened = place;
+            NudgeGlow();
 
             imageGrid.Opacity = 0;
             RunWhenLaidOut(scrollViewer, imageGrid, laidOut =>
@@ -149,12 +146,17 @@ namespace PRPR.BooruViewer.Views
                 {
                     WhenPreviewReady(imageGrid, () =>
                     {
+                        // The copy is the cell's picture (decoded at the cell's size): fade it
+                        // out over the page's own sharper picture instead of swapping at once,
+                        // which looked like a twitch
                         imageGrid.Opacity = 1;
-                        CloseOverlay(overlay);
-                        if (_openOverlay == overlay)
+                        FadeOutOverlay(overlay, overlayImage, () =>
                         {
-                            _openOverlay = null;
-                        }
+                            if (_openOverlay == overlay)
+                            {
+                                _openOverlay = null;
+                            }
+                        });
                     });
                 }, box, overlayImage);
             });
@@ -235,17 +237,11 @@ namespace PRPR.BooruViewer.Views
                 this.Frame.GoBack();
 
                 // Find the cell once the list page has laid out and scrolled back: aiming at where
-                // it was when the picture opened made the copy land and then jump
-                var ignored = Dispatcher.RunIdleAsync(_ =>
+                // it was when the picture opened made the copy land and then jump. Right after
+                // going back the page is not laid out yet and the cell's place is nonsense, so
+                // wait (each frame, at most half a second) until it is sensible and settled.
+                WhenCellSettled(reveal, place =>
                 {
-                    RevealPlace place = null;
-                    try
-                    {
-                        place = reveal.Locate?.Invoke();
-                    }
-                    catch (Exception)
-                    {
-                    }
                     if (place == null)
                     {
                         _cropAnimating = false;
@@ -273,6 +269,71 @@ namespace PRPR.BooruViewer.Views
             {
                 _cropAnimating = false;
                 return false;
+            }
+        }
+
+        private void WhenCellSettled(CropReveal reveal, Action<RevealPlace> found)
+        {
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            RevealPlace last = null;
+            EventHandler<object> rendering = null;
+            rendering = (s, e) =>
+            {
+                RevealPlace place = null;
+                try
+                {
+                    place = reveal.Locate?.Invoke();
+                }
+                catch (Exception)
+                {
+                }
+
+                var window = Window.Current.Bounds;
+                var sensible = place != null && place.Full.Width > 40 && place.Full.Height > 40 &&
+                    place.Full.X > -window.Width && place.Full.X < window.Width * 2 &&
+                    place.Full.Y > -window.Height && place.Full.Y < window.Height * 2;
+                var settled = sensible && last != null &&
+                    Math.Abs(last.Full.X - place.Full.X) < 1 && Math.Abs(last.Full.Y - place.Full.Y) < 1 &&
+                    Math.Abs(last.Full.Width - place.Full.Width) < 1;
+                if (sensible)
+                {
+                    last = place;
+                }
+
+                if (settled || watch.ElapsedMilliseconds > 500)
+                {
+                    CompositionTarget.Rendering -= rendering;
+                    var chosen = settled ? place : (last ?? reveal.Opened);
+                    PRPR.Common.Diagnostics.Event($"crop back cell settled={settled} after {watch.ElapsedMilliseconds}ms");
+                    found(chosen);
+                }
+            };
+            CompositionTarget.Rendering += rendering;
+        }
+
+        private static void FadeOutOverlay(Popup popup, UIElement image, Action done)
+        {
+            try
+            {
+                var visual = ElementCompositionPreview.GetElementVisual(image);
+                var compositor = visual.Compositor;
+                var fade = compositor.CreateScalarKeyFrameAnimation();
+                fade.InsertKeyFrame(0, 1f);
+                fade.InsertKeyFrame(1, 0f);
+                fade.Duration = TimeSpan.FromMilliseconds(180);
+                var batch = compositor.CreateScopedBatch(CompositionBatchTypes.Animation);
+                visual.StartAnimation("Opacity", fade);
+                batch.End();
+                batch.Completed += (s, e) =>
+                {
+                    CloseOverlay(popup);
+                    done?.Invoke();
+                };
+            }
+            catch (Exception)
+            {
+                CloseOverlay(popup);
+                done?.Invoke();
             }
         }
 
