@@ -20,7 +20,7 @@
 
             <Image x:Name="InnerImage" Loaded="InnerImage_Loaded"
                    HorizontalAlignment="Center" VerticalAlignment="Center" 
-                   Source="{Binding ImageSource, ElementName=userControl}"
+                   SizeChanged="InnerImage_SizeChanged"
                    Stretch="None" ImageOpened="InnerImage_ImageOpened">
             </Image>
 

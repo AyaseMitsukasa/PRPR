@@ -210,6 +210,7 @@
     <Compile Include="Common\Localized.cs" />
     <Compile Include="Common\BackInterceptor.cs" />
     <Compile Include="BooruViewer\Controls\ThumbnailLoader.cs" />
+    <Compile Include="BooruViewer\Controls\PinnedImage.cs" />
     <Compile Include="Common\FilteredCollection.cs" />
     <Compile Include="Common\IConfigableFilter.cs" />
     <Compile Include="Common\Models\Global\AppSettings.cs" />

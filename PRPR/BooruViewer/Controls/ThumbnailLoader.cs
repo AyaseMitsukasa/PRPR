@@ -32,6 +32,14 @@ namespace PRPR.BooruViewer.Controls
         public static readonly DependencyProperty PostProperty =
             DependencyProperty.RegisterAttached("Post", typeof(Post), typeof(ThumbnailLoader), new PropertyMetadata(null, OnPostChanged));
 
+        // url@height of the picture shown or being loaded, so a late load for an older post or
+        // size is dropped and an equal one is not started again
+        private static readonly DependencyProperty LoadKeyProperty =
+            DependencyProperty.RegisterAttached("LoadKey", typeof(string), typeof(ThumbnailLoader), new PropertyMetadata(null));
+
+        private static readonly DependencyProperty LoadedHeightProperty =
+            DependencyProperty.RegisterAttached("LoadedHeight", typeof(int), typeof(ThumbnailLoader), new PropertyMetadata(0));
+
         // The parent element whose SizeChanged this Image listens to
         private static readonly DependencyProperty HookedParentProperty =
             DependencyProperty.RegisterAttached("HookedParent", typeof(FrameworkElement), typeof(ThumbnailLoader), new PropertyMetadata(null));
@@ -47,6 +55,8 @@ namespace PRPR.BooruViewer.Controls
             {
                 // A recycled container gets a new post: never show the previous post's picture
                 image.Source = null;
+                image.SetValue(LoadKeyProperty, null);
+                image.SetValue(LoadedHeightProperty, 0);
                 image.Loaded -= Image_Loaded;
                 image.Loaded += Image_Loaded;
                 Hook(image);
@@ -138,21 +148,40 @@ namespace PRPR.BooruViewer.Controls
 
             var height = GetDecodeHeight(post, url, parent.ActualWidth, parent.ActualHeight);
 
-            // Keep the current bitmap unless the cell got clearly bigger or much smaller
-            if (image.Source is BitmapImage current &&
-                current.UriSource != null && current.UriSource.OriginalString == url &&
-                (current.DecodePixelHeight == 0 ||
-                 (current.DecodePixelHeight >= height * 0.9 && current.DecodePixelHeight <= height * 1.6)))
+            // Keep the current picture unless the cell got clearly bigger or much smaller
+            var loaded = (int)image.GetValue(LoadedHeightProperty);
+            var key = image.GetValue(LoadKeyProperty) as string;
+            if (key != null && key.StartsWith(url + "@") &&
+                (loaded == 0 || (loaded >= height * 0.9 && loaded <= height * 1.6)))
             {
                 return;
             }
 
-            image.Source = new BitmapImage
+            Load(image, post, url, height);
+        }
+
+        private static async void Load(Image image, Post post, string url, int height)
+        {
+            var key = url + "@" + height;
+            image.SetValue(LoadKeyProperty, key);
+            try
             {
-                DecodePixelType = DecodePixelType.Physical,
-                DecodePixelHeight = height,
-                UriSource = new Uri(url)
-            };
+                var source = await PinnedImage.LoadAsync(url, height);
+                if (GetPost(image) == post && (image.GetValue(LoadKeyProperty) as string) == key)
+                {
+                    image.Source = source;
+                    image.SetValue(LoadedHeightProperty, height);
+                    image.Opacity = 1;
+                }
+            }
+            catch (Exception ex)
+            {
+                Log("Load failed: " + ex.Message);
+                if (GetPost(image) == post && (image.GetValue(LoadKeyProperty) as string) == key)
+                {
+                    ShowFullSize(image);
+                }
+            }
         }
 
         private static void ShowFullSize(Image image)

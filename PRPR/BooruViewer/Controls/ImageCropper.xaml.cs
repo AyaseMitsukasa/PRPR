@@ -128,7 +128,36 @@ namespace PRPR.BooruViewer.Controls
 
 
         public static readonly DependencyProperty ImageSourceProperty =
-            DependencyProperty.Register(nameof(ImageSource), typeof(string), typeof(ImageCropper), null);
+            DependencyProperty.Register(nameof(ImageSource), typeof(string), typeof(ImageCropper), new PropertyMetadata(null, OnImageSourceChanged));
+
+        // The picture goes into memory XAML keeps (PinnedImage): a BitmapImage was dropped when
+        // the page left the screen and flashed black when coming back from a picture
+        private static async void OnImageSourceChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+        {
+            var cropper = (ImageCropper)d;
+            var url = e.NewValue as string;
+            cropper.InnerImage.Source = null;
+            if (string.IsNullOrEmpty(url))
+            {
+                return;
+            }
+
+            try
+            {
+                var source = await PinnedImage.LoadAsync(url, 0);
+                if (cropper.ImageSource == url)
+                {
+                    cropper.InnerImage.Source = source;
+                }
+            }
+            catch (Exception)
+            {
+                if (cropper.ImageSource == url)
+                {
+                    cropper.InnerImage.Source = new BitmapImage(new Uri(url));
+                }
+            }
+        }
 
         private void InnerImage_SizeChanged(object sender, SizeChangedEventArgs e)
         {
