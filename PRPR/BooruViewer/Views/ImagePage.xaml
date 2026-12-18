@@ -278,6 +278,9 @@
                             <Grid x:Name="Images" HorizontalAlignment="Center" VerticalAlignment="Center" 
                                   FlyoutBase.AttachedFlyout="{StaticResource MenuFlyout}"
                                   RightTapped="Image_RightTapped" Holding="Image_Holding">
+                                <!-- The opening and closing animation moves this inner grid: the ScrollViewer
+                                     drives the outer grid's own visual (zoom and pan) and overrode it -->
+                                <Grid x:Name="ImagesInner">
 
                                 <Image x:Name="PreviewImage" Stretch="Uniform" 
                                        VerticalAlignment="Center" HorizontalAlignment="Center"
@@ -293,6 +296,7 @@
                                        VerticalAlignment="Center" HorizontalAlignment="Center"
                                        ImageOpened="JpegImage_ImageOpened"
                                        DataContextChanged="JpegImage_DataContextChanged"/>
+                                </Grid>
                             </Grid>
                         </ScrollViewer>
                     </Grid>

@@ -108,7 +108,7 @@ namespace PRPR.BooruViewer.Views
         {
             // Either picture will do: the small one (featured tiles downloaded it) or the sample
             // (the list cells show it, so it is in the cache)
-            var images = (imageGrid as Panel)?.Children.OfType<Image>().ToList() ?? new List<Image>();
+            var images = (CropTarget(imageGrid) as Panel)?.Children.OfType<Image>().ToList() ?? new List<Image>();
             if (images.Count == 0 || images.Any(i => i.Source is BitmapImage b && b.PixelWidth > 0))
             {
                 ready();
@@ -213,8 +213,10 @@ namespace PRPR.BooruViewer.Views
 
             PRPR.Common.Diagnostics.Event($"crop reveal reverse={reverse} box {f} full {full} tile {tile} k={k:0.000}");
 
-            ElementCompositionPreview.SetIsTranslationEnabled(imageGrid, true);
-            var visual = ElementCompositionPreview.GetElementVisual(imageGrid);
+            // Measured on the box, animated on the grid inside it (see CropTarget)
+            var target = CropTarget(imageGrid);
+            ElementCompositionPreview.SetIsTranslationEnabled(target, true);
+            var visual = ElementCompositionPreview.GetElementVisual(target);
             var compositor = visual.Compositor;
             var clip = compositor.CreateInsetClip();
             visual.Clip = clip;
@@ -272,11 +274,21 @@ namespace PRPR.BooruViewer.Views
             };
         }
 
+        /// <summary>
+        /// The grid inside the picture box. The box is the ScrollViewer's content and the
+        /// ScrollViewer drives the box's own visual (zoom and pan), which overrode the scale and
+        /// move: the picture shrank in place instead of going to its cell or tile.
+        /// </summary>
+        private static FrameworkElement CropTarget(FrameworkElement imageGrid)
+        {
+            return (imageGrid as Panel)?.Children.OfType<Grid>().FirstOrDefault(g => g.Name == "ImagesInner") ?? imageGrid;
+        }
+
         private static void ResetCrop(FrameworkElement imageGrid)
         {
             try
             {
-                var visual = ElementCompositionPreview.GetElementVisual(imageGrid);
+                var visual = ElementCompositionPreview.GetElementVisual(CropTarget(imageGrid));
                 visual.StopAnimation("Scale");
                 visual.StopAnimation("Translation");
                 visual.Scale = Vector3.One;

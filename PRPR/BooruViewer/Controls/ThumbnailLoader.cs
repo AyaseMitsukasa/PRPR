@@ -1,0 +1,194 @@
+using PRPR.BooruViewer.Models;
+using System;
+using Windows.Graphics.Display;
+using Windows.UI.Core;
+using Windows.UI.Xaml;
+using Windows.UI.Xaml.Controls;
+using Windows.UI.Xaml.Media.Imaging;
+
+namespace PRPR.BooruViewer.Controls
+{
+    /// <summary>
+    /// Shows a post's list thumbnail (still the sample picture) decoded at the size its cell
+    /// needs instead of the full 1500px sample. When the list page comes back (from a picture),
+    /// XAML decodes every visible thumbnail again; a full-size sample took long enough to show
+    /// black cells for a moment, a cell-size one is much quicker.
+    /// Usage: &lt;Image controls:ThumbnailLoader.Post="{Binding}" Stretch="UniformToFill"/&gt;
+    /// inside a container that stretches to the cell (the Image's parent decides the size).
+    /// Whatever goes wrong, the thumbnail is still shown: it falls back to a full-size decode.
+    /// </summary>
+    public static class ThumbnailLoader
+    {
+        public static Post GetPost(DependencyObject obj)
+        {
+            return (Post)obj.GetValue(PostProperty);
+        }
+
+        public static void SetPost(DependencyObject obj, Post value)
+        {
+            obj.SetValue(PostProperty, value);
+        }
+
+        public static readonly DependencyProperty PostProperty =
+            DependencyProperty.RegisterAttached("Post", typeof(Post), typeof(ThumbnailLoader), new PropertyMetadata(null, OnPostChanged));
+
+        // The parent element whose SizeChanged this Image listens to
+        private static readonly DependencyProperty HookedParentProperty =
+            DependencyProperty.RegisterAttached("HookedParent", typeof(FrameworkElement), typeof(ThumbnailLoader), new PropertyMetadata(null));
+
+        private static void OnPostChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+        {
+            if (!(d is Image image))
+            {
+                return;
+            }
+
+            try
+            {
+                // A recycled container gets a new post: never show the previous post's picture
+                image.Source = null;
+                image.Loaded -= Image_Loaded;
+                image.Loaded += Image_Loaded;
+                Hook(image);
+                Apply(image, allowRetry: true);
+            }
+            catch (Exception ex)
+            {
+                Log("OnPostChanged failed: " + ex.Message);
+                ShowFullSize(image);
+            }
+        }
+
+        private static void Image_Loaded(object sender, RoutedEventArgs e)
+        {
+            var image = (Image)sender;
+            try
+            {
+                Hook(image);
+                if (image.Source == null)
+                {
+                    Apply(image, allowRetry: true);
+                }
+            }
+            catch (Exception ex)
+            {
+                Log("Loaded failed: " + ex.Message);
+                ShowFullSize(image);
+            }
+        }
+
+        private static void Hook(Image image)
+        {
+            if (image.Parent is FrameworkElement parent && image.GetValue(HookedParentProperty) != parent)
+            {
+                image.SetValue(HookedParentProperty, parent);
+                parent.SizeChanged += (s, args) =>
+                {
+                    try
+                    {
+                        Apply(image, allowRetry: false);
+                    }
+                    catch (Exception ex)
+                    {
+                        Log("SizeChanged failed: " + ex.Message);
+                        ShowFullSize(image);
+                    }
+                };
+            }
+        }
+
+        private static void Apply(Image image, bool allowRetry)
+        {
+            var post = GetPost(image);
+            var url = post?.BrowseThumbnailUrl;
+            if (string.IsNullOrEmpty(url))
+            {
+                image.Source = null;
+                return;
+            }
+
+            var parent = image.Parent as FrameworkElement;
+            if (parent == null || parent.ActualWidth <= 0 || parent.ActualHeight <= 0)
+            {
+                if (allowRetry)
+                {
+                    // Not laid out yet: try again once layout has run
+                    var ignored = image.Dispatcher.RunAsync(CoreDispatcherPriority.Low, () =>
+                    {
+                        try
+                        {
+                            if (GetPost(image) == post && image.Source == null)
+                            {
+                                Apply(image, allowRetry: false);
+                            }
+                        }
+                        catch (Exception ex)
+                        {
+                            Log("Retry failed: " + ex.Message);
+                            ShowFullSize(image);
+                        }
+                    });
+                }
+                else if (image.Source == null)
+                {
+                    ShowFullSize(image);
+                }
+                return;
+            }
+
+            var height = GetDecodeHeight(post, url, parent.ActualWidth, parent.ActualHeight);
+
+            // Keep the current bitmap unless the cell got clearly bigger or much smaller
+            if (image.Source is BitmapImage current &&
+                current.UriSource != null && current.UriSource.OriginalString == url &&
+                (current.DecodePixelHeight == 0 ||
+                 (current.DecodePixelHeight >= height * 0.9 && current.DecodePixelHeight <= height * 1.6)))
+            {
+                return;
+            }
+
+            image.Source = new BitmapImage
+            {
+                DecodePixelType = DecodePixelType.Physical,
+                DecodePixelHeight = height,
+                UriSource = new Uri(url)
+            };
+        }
+
+        private static void ShowFullSize(Image image)
+        {
+            try
+            {
+                var url = GetPost(image)?.BrowseThumbnailUrl;
+                image.Source = string.IsNullOrEmpty(url) ? null : new BitmapImage(new Uri(url));
+            }
+            catch (Exception ex)
+            {
+                Log("ShowFullSize failed: " + ex.Message);
+            }
+        }
+
+        // Physical pixel height the picture is drawn at with Stretch="UniformToFill"
+        private static int GetDecodeHeight(Post post, string url, double cellWidth, double cellHeight)
+        {
+            var aspect = post.Width > 0 && post.Height > 0 ? (double)post.Width / post.Height : cellWidth / cellHeight;
+            var drawnHeight = Math.Max(cellHeight, cellWidth / aspect);
+            var scale = DisplayInformation.GetForCurrentView().RawPixelsPerViewPixel;
+            var height = (int)Math.Ceiling(drawnHeight * scale);
+
+            // Never decode bigger than the file itself
+            var fileHeight = url == post.SampleUrl ? post.SampleHeight : post.PreviewHeight;
+            if (fileHeight > 0)
+            {
+                height = Math.Min(height, fileHeight);
+            }
+
+            return Math.Max(1, height);
+        }
+
+        private static void Log(string message)
+        {
+            PRPR.Common.Diagnostics.Event("thumb " + message);
+        }
+    }
+}

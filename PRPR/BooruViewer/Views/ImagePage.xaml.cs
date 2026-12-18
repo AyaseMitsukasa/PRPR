@@ -356,7 +356,7 @@ namespace PRPR.BooruViewer.Views
                     return;
                 }
                 IsLaidOut(scrollViewer, imageGrid, out var where);
-                var images = string.Join(" ", (imageGrid as Panel)?.Children.OfType<Image>()
+                var images = string.Join(" ", (CropTarget(imageGrid) as Panel)?.Children.OfType<Image>()
                     .Select(i => $"{i.Name}:{i.ActualWidth:0}x{i.ActualHeight:0}") ?? Enumerable.Empty<string>());
                 var now = $"{where} zoom={scrollViewer.ZoomFactor:0.00} off={scrollViewer.HorizontalOffset:0},{scrollViewer.VerticalOffset:0} {images}";
                 if (now != last)
