@@ -564,25 +564,9 @@ namespace PRPR.BooruViewer.Views
             {
                 // The picture page grows the picture out of this cell (its own animation, not the
                 // connected animation: that one flew a snapshot that landed and then jumped)
-                try
-                {
-                    var cell = (FrameworkElement)container;
-                    var windowRoot = Window.Current.Content;
-                    var cellRect = cell.TransformToVisual(windowRoot).TransformBounds(new Rect(0, 0, cell.ActualWidth, cell.ActualHeight));
-                    var view = panel.ParentScrollViewer;
-                    var visibleRect = cellRect;
-                    if (view != null)
-                    {
-                        visibleRect.Intersect(view.TransformToVisual(windowRoot).TransformBounds(new Rect(0, 0, view.ActualWidth, view.ActualHeight)));
-                    }
-                    ImagePage.RevealFull = cellRect;
-                    ImagePage.RevealTile = visibleRect.IsEmpty ? cellRect : visibleRect;
-                    ImagePage.RevealSource = cell;
-                }
-                catch (Exception)
-                {
-                    ImagePage.RevealFull = ImagePage.RevealTile = null;
-                }
+                // It looks the cell up again when going back (the list may have scrolled)
+                var clickedItem = e.ClickedItem;
+                ImagePage.RevealLocate = () => LocateCell(panel, clickedItem);
             }
 
             var post = e.ClickedItem as Post;
@@ -590,6 +574,32 @@ namespace PRPR.BooruViewer.Views
             // Navigate to image page
             ImagePage.PostDataStack.Push(panel.ItemsSource as ObservableCollection<Post>);
             this.Frame.Navigate(typeof(ImagePage), post.ToXml(), new SuppressNavigationTransitionInfo());
+        }
+
+        /// <summary>Where a list cell sits now, for the picture page's opening and closing animation.</summary>
+        private static RevealPlace LocateCell(JustifiedWrapPanel panel, object item)
+        {
+            if (!(panel.ContainerFromItem(item) is ContentControl cell) || cell.ActualWidth <= 0)
+            {
+                return null;
+            }
+
+            var windowRoot = Window.Current.Content;
+            var cellRect = cell.TransformToVisual(windowRoot).TransformBounds(new Rect(0, 0, cell.ActualWidth, cell.ActualHeight));
+            var visibleRect = cellRect;
+            var view = panel.ParentScrollViewer;
+            if (view != null)
+            {
+                visibleRect.Intersect(view.TransformToVisual(windowRoot).TransformBounds(new Rect(0, 0, view.ActualWidth, view.ActualHeight)));
+            }
+            var picture = ((cell.ContentTemplateRoot as FrameworkElement)?.FindName("PreviewImage") as Image)?.Source;
+            return new RevealPlace()
+            {
+                Full = cellRect,
+                Tile = visibleRect.IsEmpty ? cellRect : visibleRect,
+                Element = cell,
+                Picture = picture
+            };
         }
 
         private void MainPivot_SelectionChanged(object sender, SelectionChangedEventArgs e)

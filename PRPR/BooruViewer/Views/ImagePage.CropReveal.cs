@@ -5,38 +5,50 @@ using System.Linq;
 using System.Numerics;
 using Windows.Foundation;
 using Windows.UI.Composition;
+using Windows.UI.Core;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
+using Windows.UI.Xaml.Controls.Primitives;
 using Windows.UI.Xaml.Hosting;
+using Windows.UI.Xaml.Media;
 using Windows.UI.Xaml.Media.Imaging;
 using Windows.UI.Xaml.Navigation;
 
 namespace PRPR.BooruViewer.Views
 {
     /// <summary>
-    /// Opening a featured picture: the featured tiles show only a crop of the picture, so the
-    /// system connected animation (which can only fly the whole picture) grew past the tile,
-    /// shrank and flashed. Instead the picture grows out of the tile here: it starts scaled and
-    /// placed exactly as the whole picture sits behind the tile, clipped to the tile, and the
-    /// scale, place and clip run to the picture's own place. Going back runs it in reverse
-    /// before the page changes.
+    /// Where a picture opened from a list cell or a featured tile sits on its page.
+    /// </summary>
+    public sealed class RevealPlace
+    {
+        /// <summary>The part that shows: the cell (within the list's view) or the tile, in window coordinates.</summary>
+        public Rect Tile;
+
+        /// <summary>Where the whole picture sits: the cell, or the whole picture behind a cropped tile.</summary>
+        public Rect Full;
+
+        /// <summary>The cell or tile, blacked out while a picture flies back into it.</summary>
+        public UIElement Element;
+
+        /// <summary>The picture the cell or tile shows, for the copy that flies.</summary>
+        public ImageSource Picture;
+    }
+
+    /// <summary>
+    /// Opening a picture from a list cell or a featured tile, and going back to it. A copy of the
+    /// picture (in a popup above everything) flies between the cell or tile and the picture's
+    /// place: on the way in it starts at once from what the cell shows, on the way back the list
+    /// page is already there underneath. It moves, scales and opens or closes a clip (featured
+    /// tiles show only a crop of the picture), so the picture never jumps or changes shape.
     /// </summary>
     public sealed partial class ImagePage
     {
-        /// <summary>Set by the featured page right before it opens a picture.</summary>
-        public static Rect? RevealTile { get; set; }
-
-        /// <summary>Where the whole picture sits (mostly hidden) behind the tile, in window coordinates.</summary>
-        public static Rect? RevealFull { get; set; }
-
-        /// <summary>The cell or tile itself: hidden while the picture flies back into it.</summary>
-        public static UIElement RevealSource { get; set; }
+        /// <summary>Set by the list or the featured page right before it opens a picture: finds the cell or tile now.</summary>
+        public static Func<RevealPlace> RevealLocate { get; set; }
 
         sealed class CropReveal
         {
-            public Rect Tile;
-            public Rect Full;
-            public WeakReference<UIElement> Source;
+            public Func<RevealPlace> Locate;
         }
 
         // Per back stack level: the page object is shared by every picture page in the stack
@@ -46,6 +58,7 @@ namespace PRPR.BooruViewer.Views
         bool _cropRevealPending = false;
         bool _cropAnimating = false;
         bool _cropBackUsed = false;
+        Popup _openOverlay = null;
         static readonly TimeSpan CropDuration = TimeSpan.FromMilliseconds(380);
 
         private void CropReveal_OnNavigatedTo(NavigationEventArgs e)
@@ -54,28 +67,29 @@ namespace PRPR.BooruViewer.Views
             if (e.NavigationMode == NavigationMode.New)
             {
                 CropReveals.Remove(level);
-                if (RevealTile is Rect tile && RevealFull is Rect full && tile.Width > 0 && full.Width > 0)
+                if (RevealLocate != null)
                 {
-                    CropReveals[level] = new CropReveal()
-                    {
-                        Tile = tile,
-                        Full = full,
-                        Source = RevealSource != null ? new WeakReference<UIElement>(RevealSource) : null
-                    };
+                    CropReveals[level] = new CropReveal() { Locate = RevealLocate };
                     _cropRevealPending = true;
                 }
                 else
                 {
                     _cropRevealPending = false;
                 }
+
+                // A new picture starts with its buttons showing: the page is shared, and the
+                // buttons stayed hidden if they were hidden on the last picture
+                if (!ButtonsOverlaying && !DetailsOverlaying)
+                {
+                    ButtonsOverlaying = true;
+                    VisualStateManager.GoToState(CurrentImagePage, "ButtonsOnly", false);
+                }
             }
             else
             {
                 _cropRevealPending = false;
             }
-            RevealTile = null;
-            RevealFull = null;
-            RevealSource = null;
+            RevealLocate = null;
 
             CropReveals.TryGetValue(level, out _cropReveal);
             BackInterceptor.Handler = _cropReveal != null ? (Func<bool>)TryCropBack : null;
@@ -84,13 +98,15 @@ namespace PRPR.BooruViewer.Views
         private void CropReveal_OnNavigatedFrom(NavigationEventArgs e)
         {
             BackInterceptor.Handler = null;
+            CloseOverlay(_openOverlay);
+            _openOverlay = null;
             if (e.NavigationMode == NavigationMode.Back)
             {
                 CropReveals.Remove(this.Frame.BackStackDepth + 1);
             }
         }
 
-        /// <summary>Called where the connected animation would start, if this open came from a featured tile.</summary>
+        /// <summary>Called where the connected animation would start, if this open came from a cell or tile.</summary>
         private bool TryStartCropReveal(ScrollViewer scrollViewer, FrameworkElement imageGrid)
         {
             if (!_cropRevealPending || _cropReveal == null)
@@ -99,25 +115,55 @@ namespace PRPR.BooruViewer.Views
             }
             _cropRevealPending = false;
 
-            var reveal = _cropReveal;
+            RevealPlace place;
+            try
+            {
+                place = _cropReveal.Locate?.Invoke();
+            }
+            catch (Exception)
+            {
+                place = null;
+            }
+            if (place == null)
+            {
+                return false;
+            }
+
             imageGrid.Opacity = 0;
             RunWhenLaidOut(scrollViewer, imageGrid, laidOut =>
             {
-                // Wait for the small picture too (the tile already downloaded it), or the box
-                // would grow empty
-                WhenPreviewReady(imageGrid, () =>
+                var box = BoundsInWindow(imageGrid);
+                var picture = place.Picture ?? CurrentPicture(imageGrid);
+                if (picture == null || box.Width <= 0 || box.Height <= 0)
                 {
                     imageGrid.Opacity = 1;
-                    PlayCrop(imageGrid, reveal, false, null);
-                });
+                    PlayCrop(imageGrid, place, false, null);
+                    return;
+                }
+
+                // The copy starts right away from what the cell shows; the page's own picture
+                // takes over once the copy has arrived and the picture has loaded
+                var overlay = ShowOverlay(picture, box, out var overlayImage);
+                _openOverlay = overlay;
+                PlayCrop(overlayImage, place, false, () =>
+                {
+                    WhenPreviewReady(imageGrid, () =>
+                    {
+                        imageGrid.Opacity = 1;
+                        CloseOverlay(overlay);
+                        if (_openOverlay == overlay)
+                        {
+                            _openOverlay = null;
+                        }
+                    });
+                }, box, overlayImage);
             });
             return true;
         }
 
         private void WhenPreviewReady(FrameworkElement imageGrid, Action ready)
         {
-            // Either picture will do: the small one (featured tiles downloaded it) or the sample
-            // (the list cells show it, so it is in the cache)
+            // Either picture will do: the small one or the sample
             var images = (CropTarget(imageGrid) as Panel)?.Children.OfType<Image>().ToList() ?? new List<Image>();
             if (images.Count == 0 || images.Any(i => i.Source is BitmapImage b && b.PixelWidth > 0))
             {
@@ -127,7 +173,7 @@ namespace PRPR.BooruViewer.Views
 
             var done = false;
             RoutedEventHandler opened = null;
-            var timer = new DispatcherTimer() { Interval = TimeSpan.FromMilliseconds(400) };
+            var timer = new DispatcherTimer() { Interval = TimeSpan.FromMilliseconds(600) };
             void Fire()
             {
                 if (done) return;
@@ -172,55 +218,108 @@ namespace PRPR.BooruViewer.Views
                     return false;
                 }
 
-                // The list page comes back straight away and the picture shrinks into its cell
-                // over it: before, the picture shrank on the picture page and the whole list
-                // appeared only at the very end, with nothing in between
                 var picture = CurrentPicture(imageGrid);
-                var box = imageGrid.TransformToVisual(Window.Current.Content)
-                    .TransformBounds(new Rect(0, 0, imageGrid.ActualWidth, imageGrid.ActualHeight));
+                var box = BoundsInWindow(imageGrid);
                 if (picture == null || box.Width <= 0 || box.Height <= 0)
                 {
                     return false;
                 }
 
-                var overlayImage = new Image()
-                {
-                    Source = picture,
-                    Stretch = Windows.UI.Xaml.Media.Stretch.Fill,
-                    Width = box.Width,
-                    Height = box.Height
-                };
-                Canvas.SetLeft(overlayImage, box.X);
-                Canvas.SetTop(overlayImage, box.Y);
-                var canvas = new Canvas() { IsHitTestVisible = false };
-                canvas.Children.Add(overlayImage);
-                var popup = new Windows.UI.Xaml.Controls.Primitives.Popup() { Child = canvas, IsHitTestVisible = false };
-
+                // The copy covers the picture before the page changes, then the list page comes
+                // back underneath and the copy flies into its cell
+                var overlay = ShowOverlay(picture, box, out var overlayImage);
                 var reveal = _cropReveal;
-                popup.IsOpen = true;
+                _cropAnimating = true;
                 BackInterceptor.Handler = null;
                 _cropBackUsed = true;
                 this.Frame.GoBack();
 
-                // The cell or tile stays as it is: hiding it showed a black hole where the copy had
-                // not landed yet, and it flashed when it came back. The copy lands on top of it.
-                PlayCrop(overlayImage, reveal, true, () =>
+                // Find the cell once the list page has laid out and scrolled back: aiming at where
+                // it was when the picture opened made the copy land and then jump
+                var ignored = Dispatcher.RunIdleAsync(_ =>
                 {
-                    popup.IsOpen = false;
-                    popup.Child = null;
-                }, box, overlayImage);
+                    RevealPlace place = null;
+                    try
+                    {
+                        place = reveal.Locate?.Invoke();
+                    }
+                    catch (Exception)
+                    {
+                    }
+                    if (place == null)
+                    {
+                        _cropAnimating = false;
+                        CloseOverlay(overlay);
+                        return;
+                    }
+
+                    // The cell shows black until the copy has landed on it
+                    if (place.Element != null)
+                    {
+                        place.Element.Opacity = 0;
+                    }
+                    PlayCrop(overlayImage, place, true, () =>
+                    {
+                        if (place.Element != null)
+                        {
+                            place.Element.Opacity = 1;
+                        }
+                        CloseOverlay(overlay);
+                    }, box, overlayImage);
+                });
                 return true;
             }
             catch (Exception)
             {
+                _cropAnimating = false;
                 return false;
             }
         }
 
-        /// <summary>The best picture showing in the box right now: full size, sample or small one.</summary>
-        private static Windows.UI.Xaml.Media.ImageSource CurrentPicture(FrameworkElement imageGrid)
+        private static Rect BoundsInWindow(FrameworkElement element)
         {
-            var images = (CropTarget(imageGrid) as Panel)?.Children.OfType<Image>().Reverse() ?? Enumerable.Empty<Image>();
+            try
+            {
+                return element.TransformToVisual(Window.Current.Content)
+                    .TransformBounds(new Rect(0, 0, element.ActualWidth, element.ActualHeight));
+            }
+            catch (Exception)
+            {
+                return Rect.Empty;
+            }
+        }
+
+        private static Popup ShowOverlay(ImageSource picture, Rect box, out Image image)
+        {
+            image = new Image()
+            {
+                Source = picture,
+                Stretch = Stretch.Fill,
+                Width = box.Width,
+                Height = box.Height
+            };
+            Canvas.SetLeft(image, box.X);
+            Canvas.SetTop(image, box.Y);
+            var canvas = new Canvas() { IsHitTestVisible = false };
+            canvas.Children.Add(image);
+            var popup = new Popup() { Child = canvas, IsHitTestVisible = false };
+            popup.IsOpen = true;
+            return popup;
+        }
+
+        private static void CloseOverlay(Popup popup)
+        {
+            if (popup != null)
+            {
+                popup.IsOpen = false;
+                popup.Child = null;
+            }
+        }
+
+        /// <summary>The best picture showing in the box right now: full size, sample or small one.</summary>
+        private static ImageSource CurrentPicture(FrameworkElement imageGrid)
+        {
+            var images = (CropTarget(imageGrid) as Panel)?.Children.OfType<Image>().Reverse().ToList() ?? new List<Image>();
             foreach (var image in images)
             {
                 if (image.Visibility == Visibility.Visible && image.Opacity > 0 &&
@@ -234,28 +333,19 @@ namespace PRPR.BooruViewer.Views
 
         /// <param name="box">Where the animated element sits, if it is not laid out yet</param>
         /// <param name="animateOn">The element to move, if not the box's inner grid</param>
-        private void PlayCrop(FrameworkElement imageGrid, CropReveal reveal, bool reverse, Action done,
+        private void PlayCrop(FrameworkElement imageGrid, RevealPlace place, bool reverse, Action done,
             Rect? box = null, FrameworkElement animateOn = null)
         {
-            Rect f;
-            try
+            var f = box ?? BoundsInWindow(imageGrid);
+            if (f.IsEmpty || f.Width <= 0 || f.Height <= 0)
             {
-                f = box ?? imageGrid.TransformToVisual(Window.Current.Content)
-                    .TransformBounds(new Rect(0, 0, imageGrid.ActualWidth, imageGrid.ActualHeight));
-            }
-            catch (Exception)
-            {
-                done?.Invoke();
-                return;
-            }
-            if (f.Width <= 0 || f.Height <= 0)
-            {
+                _cropAnimating = false;
                 done?.Invoke();
                 return;
             }
 
-            var full = reveal.Full;
-            var tile = reveal.Tile;
+            var full = place.Full;
+            var tile = place.Tile;
             var k = (float)(full.Width / f.Width);
             var scaled = new Vector3(k, k, 1);
             var moved = new Vector3((float)(full.X - f.X), (float)(full.Y - f.Y), 0);
@@ -267,7 +357,6 @@ namespace PRPR.BooruViewer.Views
 
             PRPR.Common.Diagnostics.Event($"crop reveal reverse={reverse} box {f} full {full} tile {tile} k={k:0.000}");
 
-            // Measured on the box, animated on the grid inside it (see CropTarget)
             var target = animateOn ?? CropTarget(imageGrid);
             ElementCompositionPreview.SetIsTranslationEnabled(target, true);
             var visual = ElementCompositionPreview.GetElementVisual(target);
@@ -276,7 +365,7 @@ namespace PRPR.BooruViewer.Views
             visual.Clip = clip;
             visual.CenterPoint = Vector3.Zero;
 
-            // Both ways start fast and settle gently (the way back used to speed up into the cell)
+            // Both ways start fast and settle gently
             var ease = compositor.CreateCubicBezierEasingFunction(new Vector2(0.1f, 0.9f), new Vector2(0.2f, 1f));
 
             Vector3 Pick3(Vector3 open, Vector3 shown, bool end) => (end ^ reverse) ? shown : open;
@@ -319,7 +408,7 @@ namespace PRPR.BooruViewer.Views
             batch.Completed += (s, e) =>
             {
                 _cropAnimating = false;
-                if (!reverse)
+                if (!reverse && animateOn == null)
                 {
                     ResetCrop(imageGrid);
                 }

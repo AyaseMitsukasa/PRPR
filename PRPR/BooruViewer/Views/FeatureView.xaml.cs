@@ -63,19 +63,23 @@ namespace PRPR.BooruViewer.Views
             // the tile with its own animation (the connected animation could only fly the whole
             // picture, which grew past the tile, shrank and flashed): it needs the tile and where
             // the whole picture sits behind it.
-            try
+            var cropper = ((Border)((Button)sender).Content).Child as ImageCropper;
+            ImagePage.RevealLocate = () =>
             {
-                var cropper = ((Border)((Button)sender).Content).Child as ImageCropper;
+                if (cropper == null || cropper.ActualWidth <= 0)
+                {
+                    return null;
+                }
                 var windowRoot = Window.Current.Content;
                 var inside = cropper.ImageInside;
-                ImagePage.RevealTile = cropper.TransformToVisual(windowRoot).TransformBounds(new Rect(0, 0, cropper.ActualWidth, cropper.ActualHeight));
-                ImagePage.RevealFull = inside.TransformToVisual(windowRoot).TransformBounds(new Rect(0, 0, inside.ActualWidth, inside.ActualHeight));
-                ImagePage.RevealSource = cropper;
-            }
-            catch (Exception)
-            {
-                ImagePage.RevealTile = ImagePage.RevealFull = null;
-            }
+                return new RevealPlace()
+                {
+                    Tile = cropper.TransformToVisual(windowRoot).TransformBounds(new Rect(0, 0, cropper.ActualWidth, cropper.ActualHeight)),
+                    Full = inside.TransformToVisual(windowRoot).TransformBounds(new Rect(0, 0, inside.ActualWidth, inside.ActualHeight)),
+                    Element = cropper,
+                    Picture = inside.Source
+                };
+            };
 
 
 

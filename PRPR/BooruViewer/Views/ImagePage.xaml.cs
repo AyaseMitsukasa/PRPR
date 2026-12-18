@@ -797,8 +797,34 @@ namespace PRPR.BooruViewer.Views
         int indexFromLastPage = -1;
 
 
+        string _glowUrl = null;
+
+        private void UpdateGlow()
+        {
+            var url = ImagesViewModel?.SelectedImageViewModel?.Post?.PreviewUrl;
+            if (url == _glowUrl)
+            {
+                return;
+            }
+            _glowUrl = url;
+            try
+            {
+                GlowImage.Source = string.IsNullOrEmpty(url) ? null : new Windows.UI.Xaml.Media.Imaging.BitmapImage()
+                {
+                    DecodePixelType = Windows.UI.Xaml.Media.Imaging.DecodePixelType.Logical,
+                    DecodePixelWidth = 24,
+                    UriSource = new Uri(url)
+                };
+            }
+            catch (Exception)
+            {
+                GlowImage.Source = null;
+            }
+        }
+
         private async void FlipView_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
+            UpdateGlow();
             FlipView.UpdateLayout();
             if (FlipView.SelectedIndex == indexFromLastPage && readyForConnectedAnimation)
             {
