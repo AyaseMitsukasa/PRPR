@@ -302,13 +302,13 @@ namespace PRPR.BooruViewer.Views
 
                 if (settled || watch.ElapsedMilliseconds > 500)
                 {
-                    CompositionTarget.Rendering -= rendering;
+                    Windows.UI.Xaml.Media.CompositionTarget.Rendering -= rendering;
                     var chosen = settled ? place : (last ?? reveal.Opened);
                     PRPR.Common.Diagnostics.Event($"crop back cell settled={settled} after {watch.ElapsedMilliseconds}ms");
                     found(chosen);
                 }
             };
-            CompositionTarget.Rendering += rendering;
+            Windows.UI.Xaml.Media.CompositionTarget.Rendering += rendering;
         }
 
         private static void FadeOutOverlay(Popup popup, UIElement image, Action done)
