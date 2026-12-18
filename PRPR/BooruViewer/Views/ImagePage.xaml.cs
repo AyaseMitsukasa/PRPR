@@ -902,7 +902,12 @@ namespace PRPR.BooruViewer.Views
         {
             if (args.NewValue as ImageViewModel != null)
             {
-                var bitmap = new BitmapImage(new Uri((args.NewValue as ImageViewModel).Post.JpegUrl));
+                var url = (args.NewValue as ImageViewModel).Post.JpegUrl;
+                if ((sender as Image).Source is BitmapImage current && current.UriSource?.OriginalString == url)
+                {
+                    return;
+                }
+                var bitmap = new BitmapImage(new Uri(url));
                 bitmap.DownloadProgress += JpegImage_DownloadProgress;
                 (sender as Image).Source = bitmap;
             }
@@ -912,7 +917,17 @@ namespace PRPR.BooruViewer.Views
         {
             if (args.NewValue as ImageViewModel != null)
             {
-                var bitmap = new BitmapImage(new Uri((args.NewValue as ImageViewModel).Post.SampleUrl));
+                // The data context comes again for the same picture (the flip view sets it more
+                // than once): a new bitmap had to decode again and for a moment only the blurry
+                // small picture showed through, a twitch about half a second after opening
+                var url = (args.NewValue as ImageViewModel).Post.SampleUrl;
+                if ((sender as Image).Source is BitmapImage current && current.UriSource?.OriginalString == url)
+                {
+                    PRPR.Common.Diagnostics.Event("sample same picture again: kept");
+                    return;
+                }
+                PRPR.Common.Diagnostics.Event("sample new bitmap");
+                var bitmap = new BitmapImage(new Uri(url));
                 bitmap.DownloadProgress += SampleImage_DownloadProgress;
                 (sender as Image).Source = bitmap;
             }
