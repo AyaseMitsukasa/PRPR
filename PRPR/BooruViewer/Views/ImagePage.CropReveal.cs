@@ -196,25 +196,16 @@ namespace PRPR.BooruViewer.Views
                 canvas.Children.Add(overlayImage);
                 var popup = new Windows.UI.Xaml.Controls.Primitives.Popup() { Child = canvas, IsHitTestVisible = false };
 
-                UIElement source = null;
-                _cropReveal.Source?.TryGetTarget(out source);
-
                 var reveal = _cropReveal;
                 popup.IsOpen = true;
                 BackInterceptor.Handler = null;
                 _cropBackUsed = true;
                 this.Frame.GoBack();
-                if (source != null)
-                {
-                    source.Opacity = 0;
-                }
 
+                // The cell or tile stays as it is: hiding it showed a black hole where the copy had
+                // not landed yet, and it flashed when it came back. The copy lands on top of it.
                 PlayCrop(overlayImage, reveal, true, () =>
                 {
-                    if (source != null)
-                    {
-                        source.Opacity = 1;
-                    }
                     popup.IsOpen = false;
                     popup.Child = null;
                 }, box, overlayImage);
@@ -285,9 +276,8 @@ namespace PRPR.BooruViewer.Views
             visual.Clip = clip;
             visual.CenterPoint = Vector3.Zero;
 
-            var ease = reverse
-                ? compositor.CreateCubicBezierEasingFunction(new Vector2(0.4f, 0f), new Vector2(0.8f, 0.4f))
-                : compositor.CreateCubicBezierEasingFunction(new Vector2(0.1f, 0.9f), new Vector2(0.2f, 1f));
+            // Both ways start fast and settle gently (the way back used to speed up into the cell)
+            var ease = compositor.CreateCubicBezierEasingFunction(new Vector2(0.1f, 0.9f), new Vector2(0.2f, 1f));
 
             Vector3 Pick3(Vector3 open, Vector3 shown, bool end) => (end ^ reverse) ? shown : open;
             float Pick(float open, bool end) => (end ^ reverse) ? 0f : open;
