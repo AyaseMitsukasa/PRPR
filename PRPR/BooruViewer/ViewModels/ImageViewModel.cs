@@ -431,9 +431,35 @@ namespace PRPR.BooruViewer.ViewModels
             get => _jpegDisplayNeeded;
             set
             {
+                if (_jpegDisplayNeeded == value)
+                {
+                    return;
+                }
                 _jpegDisplayNeeded = value;
+                if (!value)
+                {
+                    JpegShown = false;
+                    JpegLoadProgress = 0;
+                }
                 NotifyPropertyChanged(nameof(JpegDisplayNeeded));
             }
         }
+
+
+        private bool _jpegShown = false;
+
+        /// <summary>The full-size JPEG has loaded and is what the user sees (the L mark, not M).</summary>
+        public bool JpegShown
+        {
+            get => _jpegShown;
+            set
+            {
+                _jpegShown = value;
+                NotifyPropertyChanged(nameof(JpegShown));
+            }
+        }
+
+        /// <summary>The sample has loaded at least once: the full-size JPEG may follow.</summary>
+        public bool SampleShown { get; set; } = false;
     }
 }

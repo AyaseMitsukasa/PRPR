@@ -73,6 +73,7 @@ namespace PRPR.BooruViewer.Views
         {
             this.navigationHelper.OnNavigatedFrom(e);
             CropReveal_OnNavigatedFrom(e);
+            StopAutoJpeg();
             var cropBackUsed = _cropBackUsed;
             _cropBackUsed = false;
 
@@ -553,14 +554,6 @@ namespace PRPR.BooruViewer.Views
         {
         }
 
-        private void SampleImage_ImageOpened(object sender, RoutedEventArgs e)
-        {
-        }
-
-        private void JpegImage_ImageOpened(object sender, RoutedEventArgs e)
-        {
-        }
-
 
 
 
@@ -815,6 +808,7 @@ namespace PRPR.BooruViewer.Views
 
         private async void FlipView_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
+            ScheduleAutoJpeg();
             FlipView.UpdateLayout();
             if (FlipView.SelectedIndex == indexFromLastPage && readyForConnectedAnimation)
             {
@@ -844,6 +838,7 @@ namespace PRPR.BooruViewer.Views
 
         private void FlipView_Loaded(object sender, RoutedEventArgs e)
         {
+            ScheduleAutoJpeg();
             FlipView.UpdateLayout();
             if (FlipView.SelectedIndex == indexFromLastPage)
             {
@@ -909,6 +904,7 @@ namespace PRPR.BooruViewer.Views
                 }
                 var bitmap = new BitmapImage(new Uri(url));
                 bitmap.DownloadProgress += JpegImage_DownloadProgress;
+                HideJpeg(sender as Image);
                 (sender as Image).Source = bitmap;
             }
         }
@@ -943,15 +939,8 @@ namespace PRPR.BooruViewer.Views
                     var image = (scrollViewer.DataContext as ImageViewModel);
                     if (image != null)
                     {
+                        // Stays after zooming out again, until the user flips to another picture
                         image.JpegDisplayNeeded = true;
-                    }
-                }
-                else
-                {
-                    var image = (scrollViewer.DataContext as ImageViewModel);
-                    if (image != null)
-                    {
-                        image.JpegDisplayNeeded = false;
                     }
                 }
             }

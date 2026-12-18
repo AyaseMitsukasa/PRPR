@@ -336,10 +336,10 @@
 
             <Grid Margin="12" HorizontalAlignment="Right" VerticalAlignment="Bottom"  Height="40" Width="40" >
                 <TextBlock Text="M" FontWeight="Bold" Foreground="Yellow" HorizontalAlignment="Center" VerticalAlignment="Center" LineStackingStrategy="MaxHeight"   
-                Visibility="{Binding SelectedImageViewModel.JpegDisplayNeeded, Converter={StaticResource BooleanToInvisibilityConverter}}"/>
+                Visibility="{Binding SelectedImageViewModel.JpegShown, Converter={StaticResource BooleanToInvisibilityConverter}}"/>
 
                 <TextBlock Text="L" FontWeight="Bold" Foreground="LimeGreen" HorizontalAlignment="Center" VerticalAlignment="Center" LineStackingStrategy="MaxHeight"   
-                Visibility="{Binding SelectedImageViewModel.JpegDisplayNeeded, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+                Visibility="{Binding SelectedImageViewModel.JpegShown, Converter={StaticResource BooleanToVisibilityConverter}}"/>
             </Grid>
             <wp:RadialProgressBar x:Uid="/BooruImagePage/RadialProgressBarSample" Width="40" Height="40" Margin="12"  Value="{Binding SelectedImageViewModel.SampleLoadProgress}"
                                         HorizontalAlignment="Right" VerticalAlignment="Bottom"  Thickness="6" 

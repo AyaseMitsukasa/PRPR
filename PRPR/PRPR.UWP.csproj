@@ -327,6 +327,9 @@
     <Compile Include="BooruViewer\Views\ImagePage.xaml.cs">
       <DependentUpon>ImagePage.xaml</DependentUpon>
     </Compile>
+    <Compile Include="BooruViewer\Views\ImagePage.AutoJpeg.cs">
+      <DependentUpon>ImagePage.xaml</DependentUpon>
+    </Compile>
     <Compile Include="BooruViewer\Views\ImagePage.CropReveal.cs">
       <DependentUpon>ImagePage.xaml</DependentUpon>
     </Compile>
