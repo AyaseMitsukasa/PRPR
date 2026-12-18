@@ -36,9 +36,9 @@ namespace PRPR.BooruViewer.Views
 
     /// <summary>
     /// Opening a picture from a list cell or a featured tile, and going back to it. A copy of the
-    /// picture (in a popup above everything) flies between the cell or tile and the picture's
-    /// place: on the way in it starts at once from what the cell shows, on the way back the list
-    /// page is already there underneath. It moves, scales and opens or closes a clip (featured
+    /// picture flies between the cell or tile and the picture's place: on the way in it starts at
+    /// once from what the cell shows, in a layer of this page under the buttons; on the way back
+    /// it is in a popup and the list page is already there underneath. It moves, scales and opens or closes a clip (featured
     /// tiles show only a crop of the picture), so the picture never jumps or changes shape.
     /// </summary>
     public sealed partial class ImagePage
@@ -61,7 +61,7 @@ namespace PRPR.BooruViewer.Views
         bool _cropRevealPending = false;
         bool _cropAnimating = false;
         bool _cropBackUsed = false;
-        Popup _openOverlay = null;
+        Image _openCopy = null;
         static readonly TimeSpan CropDuration = TimeSpan.FromMilliseconds(380);
 
         private void CropReveal_OnNavigatedTo(NavigationEventArgs e)
@@ -93,8 +93,7 @@ namespace PRPR.BooruViewer.Views
         private void CropReveal_OnNavigatedFrom(NavigationEventArgs e)
         {
             BackInterceptor.Handler = null;
-            CloseOverlay(_openOverlay);
-            _openOverlay = null;
+            RemoveOpenCopy(_openCopy);
             if (e.NavigationMode == NavigationMode.Back)
             {
                 CropReveals.Remove(this.Frame.BackStackDepth + 1);
@@ -140,8 +139,15 @@ namespace PRPR.BooruViewer.Views
 
                 // The copy starts right away from what the cell shows; the page's own picture
                 // takes over once the copy has arrived and the picture has loaded
-                var overlay = ShowOverlay(picture, box, out var overlayImage);
-                _openOverlay = overlay;
+                // It flies in the page's own layer under the buttons: in a popup it covered them
+                // on its way, and they showed, vanished and showed again
+                RemoveOpenCopy(_openCopy);
+                var overlayImage = CreateCopy(picture, box);
+                var origin = RevealLayer.TransformToVisual(Window.Current.Content).TransformPoint(new Point(0, 0));
+                Canvas.SetLeft(overlayImage, box.X - origin.X);
+                Canvas.SetTop(overlayImage, box.Y - origin.Y);
+                RevealLayer.Children.Add(overlayImage);
+                _openCopy = overlayImage;
                 PlayCrop(overlayImage, place, false, () =>
                 {
                     WhenPreviewReady(imageGrid, () =>
@@ -150,13 +156,7 @@ namespace PRPR.BooruViewer.Views
                         // out over the page's own sharper picture instead of swapping at once,
                         // which looked like a twitch
                         imageGrid.Opacity = 1;
-                        FadeOutOverlay(overlay, overlayImage, () =>
-                        {
-                            if (_openOverlay == overlay)
-                            {
-                                _openOverlay = null;
-                            }
-                        });
+                        FadeOut(overlayImage, () => RemoveOpenCopy(overlayImage));
                     });
                 }, box, overlayImage);
             });
@@ -311,7 +311,19 @@ namespace PRPR.BooruViewer.Views
             Windows.UI.Xaml.Media.CompositionTarget.Rendering += rendering;
         }
 
-        private static void FadeOutOverlay(Popup popup, UIElement image, Action done)
+        private void RemoveOpenCopy(Image copy)
+        {
+            if (copy != null)
+            {
+                RevealLayer.Children.Remove(copy);
+            }
+            if (_openCopy == copy)
+            {
+                _openCopy = null;
+            }
+        }
+
+        private static void FadeOut(UIElement image, Action done)
         {
             try
             {
@@ -324,15 +336,10 @@ namespace PRPR.BooruViewer.Views
                 var batch = compositor.CreateScopedBatch(CompositionBatchTypes.Animation);
                 visual.StartAnimation("Opacity", fade);
                 batch.End();
-                batch.Completed += (s, e) =>
-                {
-                    CloseOverlay(popup);
-                    done?.Invoke();
-                };
+                batch.Completed += (s, e) => done?.Invoke();
             }
             catch (Exception)
             {
-                CloseOverlay(popup);
                 done?.Invoke();
             }
         }
@@ -350,15 +357,20 @@ namespace PRPR.BooruViewer.Views
             }
         }
 
-        private static Popup ShowOverlay(ImageSource picture, Rect box, out Image image)
+        private static Image CreateCopy(ImageSource picture, Rect box)
         {
-            image = new Image()
+            return new Image()
             {
                 Source = picture,
                 Stretch = Stretch.Fill,
                 Width = box.Width,
                 Height = box.Height
             };
+        }
+
+        private static Popup ShowOverlay(ImageSource picture, Rect box, out Image image)
+        {
+            image = CreateCopy(picture, box);
             Canvas.SetLeft(image, box.X);
             Canvas.SetTop(image, box.Y);
             var canvas = new Canvas() { IsHitTestVisible = false };

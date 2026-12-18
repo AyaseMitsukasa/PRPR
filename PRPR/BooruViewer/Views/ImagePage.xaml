@@ -304,6 +304,9 @@
             </FlipView.ItemTemplate>
         </FlipView>
 
+        <!-- The copy that flies in from a list cell when a picture opens: over the picture, under the buttons -->
+        <Canvas x:Name="RevealLayer" Grid.RowSpan="99" Grid.ColumnSpan="99" IsHitTestVisible="False"/>
+
         <Grid x:Name="dummyGrid"  Grid.Row="1" Grid.Column="1"  Margin="0" HorizontalAlignment="Left"/>
 
         <Grid x:Name="Buttons" Grid.Row="1" Grid.Column="1"
