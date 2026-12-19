@@ -566,7 +566,16 @@ namespace PRPR.BooruViewer.Views
                 // connected animation: that one flew a snapshot that landed and then jumped)
                 // It looks the cell up again when going back (the list may have scrolled)
                 // and for whichever picture is on screen then (the user may have flipped)
-                ImagePage.RevealLocate = shown => LocateCell(panel, shown);
+                var misses = 0;
+                ImagePage.RevealLocate = shown =>
+                {
+                    // Asked every frame when going back. Scroll to the cell only once it has been
+                    // out of sight for a while: the list may still be going back to the place the
+                    // user left it at, and scrolling earlier would spoil that.
+                    var place = LocateCell(panel, shown, misses >= 8);
+                    misses = place != null && place.InSight ? 0 : misses + 1;
+                    return place;
+                };
             }
 
             var post = e.ClickedItem as Post;
@@ -577,7 +586,7 @@ namespace PRPR.BooruViewer.Views
         }
 
         /// <summary>Where a list cell sits now, for the picture page's opening and closing animation.</summary>
-        private static RevealPlace LocateCell(JustifiedWrapPanel panel, Post post)
+        private static RevealPlace LocateCell(JustifiedWrapPanel panel, Post post, bool scrollToIt)
         {
             if (post == null)
             {
@@ -586,6 +595,12 @@ namespace PRPR.BooruViewer.Views
             // The list may have been rebuilt with other Post objects for the same posts
             var list = panel.ItemsSource as IList;
             object item = list == null || list.Contains(post) ? post : list.OfType<Post>().FirstOrDefault(o => o.Id == post.Id);
+            if (item != null && scrollToIt)
+            {
+                // Flipped far from where the list was: bring the cell into view. The scroll asked
+                // for when the page loaded again did not happen (too early, it seems).
+                panel.ScrollIntoView(item, ScrollIntoViewAlignment.Default, null, true);
+            }
             if (item == null || !(panel.ContainerFromItem(item) is ContentControl cell) || cell.ActualWidth <= 0)
             {
                 return null;
@@ -593,20 +608,42 @@ namespace PRPR.BooruViewer.Views
 
             var windowRoot = Window.Current.Content;
             var cellRect = cell.TransformToVisual(windowRoot).TransformBounds(new Rect(0, 0, cell.ActualWidth, cell.ActualHeight));
-            var visibleRect = cellRect;
+            // The cell is the picture's shape less the gaps between cells, inside a 1 px border, and
+            // the picture covers it: a little of it is cut off. Fly to where the whole picture
+            // really is; scaled to the cell it landed some pixels short and then jumped.
+            var inner = cellRect.Width > 2 && cellRect.Height > 2
+                ? new Rect(cellRect.X + 1, cellRect.Y + 1, cellRect.Width - 2, cellRect.Height - 2)
+                : cellRect;
+            var image = (cell.ContentTemplateRoot as FrameworkElement)?.FindName("PreviewImage") as Image;
+            var full = inner;
+            if (post.Width > 0 && post.Height > 0)
+            {
+                var scale = Math.Max(inner.Width / post.Width, inner.Height / post.Height);
+                var width = post.Width * scale;
+                full = new Rect(inner.X - (width - inner.Width) / 2, inner.Y, width, post.Height * scale);
+                if (image != null && image.ActualWidth > 0 && image.ActualHeight > 0)
+                {
+                    // What the Image itself says, if that is the whole picture and not its slot
+                    var shown = image.TransformToVisual(windowRoot).TransformBounds(new Rect(0, 0, image.ActualWidth, image.ActualHeight));
+                    if (Math.Abs(shown.Width - full.Width) < 1.5 && Math.Abs(shown.Height - full.Height) < 1.5)
+                    {
+                        full = shown;
+                    }
+                }
+            }
+            var visibleRect = inner;
             var view = panel.ParentScrollViewer;
             if (view != null)
             {
                 visibleRect.Intersect(view.TransformToVisual(windowRoot).TransformBounds(new Rect(0, 0, view.ActualWidth, view.ActualHeight)));
             }
-            var picture = ((cell.ContentTemplateRoot as FrameworkElement)?.FindName("PreviewImage") as Image)?.Source;
             return new RevealPlace()
             {
-                Full = cellRect,
-                Tile = visibleRect.IsEmpty ? cellRect : visibleRect,
+                Full = full,
+                Tile = visibleRect.IsEmpty ? inner : visibleRect,
                 InSight = !visibleRect.IsEmpty && visibleRect.Height > 1,
                 Element = cell,
-                Picture = picture
+                Picture = image?.Source
             };
         }
 

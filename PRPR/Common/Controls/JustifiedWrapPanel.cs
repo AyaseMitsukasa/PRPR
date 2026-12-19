@@ -614,6 +614,7 @@ namespace PRPR.Common.Controls
                             {
                                 break;
                             }
+                            PRPR.Common.Diagnostics.Event($"scroll into view index={index} row={top:0}-{bottom:0} offset={offset:0} viewport={ParentScrollViewer.ViewportHeight:0} scrollable={ParentScrollViewer.ScrollableHeight:0}");
                             if (offset + ParentScrollViewer.ViewportHeight + ParentScrollViewer.Margin.Top < bottom)
                             {
                                 // The target is below the viewport, align the item to the button of viewport

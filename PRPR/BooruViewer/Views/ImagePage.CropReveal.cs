@@ -242,7 +242,7 @@ namespace PRPR.BooruViewer.Views
                 // Find the cell once the list page has laid out and scrolled back: aiming at where
                 // it was when the picture opened made the copy land and then jump. Right after
                 // going back the page is not laid out yet and the cell's place is nonsense, so
-                // wait (each frame, at most half a second) until it is sensible and settled.
+                // wait (each frame, at most 0.8 s) until it is sensible and settled.
                 // After flipping to another picture the list also has to scroll to its cell.
                 var flipped = FlipView.SelectedIndex != indexFromLastPage;
                 WhenCellSettled(reveal, post, flipped ? null : reveal.Opened, place =>
@@ -265,11 +265,13 @@ namespace PRPR.BooruViewer.Views
                     }
                     PlayCrop(overlayImage, place, true, () =>
                     {
+                        // Landed: show the cell under the copy and let the copy fade, so the last
+                        // half pixel and the cell's softer picture do not show as a jump
                         if (place.Element != null)
                         {
                             place.Element.Opacity = 1;
                         }
-                        CloseOverlay(overlay);
+                        FadeOut(overlayImage, () => CloseOverlay(overlay));
                     }, box, overlayImage);
                 });
                 return true;
@@ -309,7 +311,7 @@ namespace PRPR.BooruViewer.Views
                     last = place;
                 }
 
-                if (settled || watch.ElapsedMilliseconds > 500)
+                if (settled || watch.ElapsedMilliseconds > 800)
                 {
                     Windows.UI.Xaml.Media.CompositionTarget.Rendering -= rendering;
                     var chosen = settled ? place : (last ?? fallback);
