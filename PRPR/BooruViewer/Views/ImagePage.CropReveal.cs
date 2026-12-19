@@ -32,6 +32,9 @@ namespace PRPR.BooruViewer.Views
 
         /// <summary>The picture the cell or tile shows, for the copy that flies.</summary>
         public ImageSource Picture;
+
+        /// <summary>Whether any of it shows. The list may still be scrolling to it.</summary>
+        public bool InSight = true;
     }
 
     /// <summary>
@@ -44,11 +47,12 @@ namespace PRPR.BooruViewer.Views
     public sealed partial class ImagePage
     {
         /// <summary>Set by the list or the featured page right before it opens a picture: finds the cell or tile now.</summary>
-        public static Func<RevealPlace> RevealLocate { get; set; }
+        public static Func<Models.Post, RevealPlace> RevealLocate { get; set; }
 
         sealed class CropReveal
         {
-            public Func<RevealPlace> Locate;
+            // Finds a picture's cell or tile now: the one opened, or the one flipped to since
+            public Func<Models.Post, RevealPlace> Locate;
 
             // Where the cell or tile was when the picture opened: the fallback on the way back
             public RevealPlace Opened;
@@ -112,7 +116,8 @@ namespace PRPR.BooruViewer.Views
             RevealPlace place;
             try
             {
-                place = _cropReveal.Locate?.Invoke();
+                place = _cropReveal.Locate?.Invoke((imageGrid.DataContext as ViewModels.ImageViewModel)?.Post ??
+                    ImagesViewModel?.SelectedImageViewModel?.Post);
             }
             catch (Exception)
             {
@@ -202,10 +207,8 @@ namespace PRPR.BooruViewer.Views
             {
                 return true;
             }
-            // Only back to the cell or tile it came from: after flipping to another picture the
-            // usual connected animation finds that picture's cell
-            if (_cropReveal == null || !this.Frame.CanGoBack || FlipView.SelectedIndex < 0 ||
-                FlipView.SelectedIndex != indexFromLastPage)
+            var post = ImagesViewModel?.SelectedImageViewModel?.Post;
+            if (_cropReveal == null || !this.Frame.CanGoBack || FlipView.SelectedIndex < 0 || post == null)
             {
                 return false;
             }
@@ -215,7 +218,7 @@ namespace PRPR.BooruViewer.Views
                 var container = FlipView.ContainerFromIndex(FlipView.SelectedIndex) as FlipViewItem;
                 var scrollViewer = (container?.ContentTemplateRoot as Grid)?.Children[0] as ScrollViewer;
                 var imageGrid = scrollViewer?.Content as FrameworkElement;
-                if (imageGrid == null || scrollViewer.ZoomFactor > 1.01)
+                if (imageGrid == null)
                 {
                     return false;
                 }
@@ -240,12 +243,18 @@ namespace PRPR.BooruViewer.Views
                 // it was when the picture opened made the copy land and then jump. Right after
                 // going back the page is not laid out yet and the cell's place is nonsense, so
                 // wait (each frame, at most half a second) until it is sensible and settled.
-                WhenCellSettled(reveal, place =>
+                // After flipping to another picture the list also has to scroll to its cell.
+                var flipped = FlipView.SelectedIndex != indexFromLastPage;
+                WhenCellSettled(reveal, post, flipped ? null : reveal.Opened, place =>
                 {
                     if (place == null)
                     {
-                        _cropAnimating = false;
-                        CloseOverlay(overlay);
+                        // Nowhere to fly to: the list does not show this picture
+                        FadeOut(overlayImage, () =>
+                        {
+                            _cropAnimating = false;
+                            CloseOverlay(overlay);
+                        });
                         return;
                     }
 
@@ -272,7 +281,7 @@ namespace PRPR.BooruViewer.Views
             }
         }
 
-        private void WhenCellSettled(CropReveal reveal, Action<RevealPlace> found)
+        private void WhenCellSettled(CropReveal reveal, Models.Post post, RevealPlace fallback, Action<RevealPlace> found)
         {
             var watch = System.Diagnostics.Stopwatch.StartNew();
             RevealPlace last = null;
@@ -282,14 +291,14 @@ namespace PRPR.BooruViewer.Views
                 RevealPlace place = null;
                 try
                 {
-                    place = reveal.Locate?.Invoke();
+                    place = reveal.Locate?.Invoke(post);
                 }
                 catch (Exception)
                 {
                 }
 
                 var window = Window.Current.Bounds;
-                var sensible = place != null && place.Full.Width > 40 && place.Full.Height > 40 &&
+                var sensible = place != null && place.InSight && place.Full.Width > 40 && place.Full.Height > 40 &&
                     place.Full.X > -window.Width && place.Full.X < window.Width * 2 &&
                     place.Full.Y > -window.Height && place.Full.Y < window.Height * 2;
                 var settled = sensible && last != null &&
@@ -303,7 +312,7 @@ namespace PRPR.BooruViewer.Views
                 if (settled || watch.ElapsedMilliseconds > 500)
                 {
                     Windows.UI.Xaml.Media.CompositionTarget.Rendering -= rendering;
-                    var chosen = settled ? place : (last ?? reveal.Opened);
+                    var chosen = settled ? place : (last ?? fallback);
                     PRPR.Common.Diagnostics.Event($"crop back cell settled={settled} after {watch.ElapsedMilliseconds}ms");
                     found(chosen);
                 }

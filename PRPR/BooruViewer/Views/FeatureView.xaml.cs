@@ -64,7 +64,7 @@ namespace PRPR.BooruViewer.Views
             // picture, which grew past the tile, shrank and flashed): it needs the tile and where
             // the whole picture sits behind it.
             var cropper = ((Border)((Button)sender).Content).Child as ImageCropper;
-            ImagePage.RevealLocate = () =>
+            ImagePage.RevealLocate = shown =>
             {
                 if (cropper == null || cropper.ActualWidth <= 0)
                 {

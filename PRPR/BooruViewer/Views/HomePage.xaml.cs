@@ -565,8 +565,8 @@ namespace PRPR.BooruViewer.Views
                 // The picture page grows the picture out of this cell (its own animation, not the
                 // connected animation: that one flew a snapshot that landed and then jumped)
                 // It looks the cell up again when going back (the list may have scrolled)
-                var clickedItem = e.ClickedItem;
-                ImagePage.RevealLocate = () => LocateCell(panel, clickedItem);
+                // and for whichever picture is on screen then (the user may have flipped)
+                ImagePage.RevealLocate = shown => LocateCell(panel, shown);
             }
 
             var post = e.ClickedItem as Post;
@@ -577,9 +577,16 @@ namespace PRPR.BooruViewer.Views
         }
 
         /// <summary>Where a list cell sits now, for the picture page's opening and closing animation.</summary>
-        private static RevealPlace LocateCell(JustifiedWrapPanel panel, object item)
+        private static RevealPlace LocateCell(JustifiedWrapPanel panel, Post post)
         {
-            if (!(panel.ContainerFromItem(item) is ContentControl cell) || cell.ActualWidth <= 0)
+            if (post == null)
+            {
+                return null;
+            }
+            // The list may have been rebuilt with other Post objects for the same posts
+            var list = panel.ItemsSource as IList;
+            object item = list == null || list.Contains(post) ? post : list.OfType<Post>().FirstOrDefault(o => o.Id == post.Id);
+            if (item == null || !(panel.ContainerFromItem(item) is ContentControl cell) || cell.ActualWidth <= 0)
             {
                 return null;
             }
@@ -597,6 +604,7 @@ namespace PRPR.BooruViewer.Views
             {
                 Full = cellRect,
                 Tile = visibleRect.IsEmpty ? cellRect : visibleRect,
+                InSight = !visibleRect.IsEmpty && visibleRect.Height > 1,
                 Element = cell,
                 Picture = picture
             };
