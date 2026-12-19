@@ -72,8 +72,18 @@ namespace PRPR.BooruViewer.Views
                 }
                 var windowRoot = Window.Current.Content;
                 var inside = cropper.ImageInside;
+                // The page's ScrollViewer, not the one inside the cropper
+                DependencyObject parent = cropper;
+                do
+                {
+                    parent = VisualTreeHelper.GetParent(parent);
+                }
+                while (parent != null && !(parent is ScrollViewer));
+                var scroller = parent as ScrollViewer;
                 return new RevealPlace()
                 {
+                    Scroller = scroller,
+                    ScrollOffset = scroller?.VerticalOffset ?? 0,
                     Tile = cropper.TransformToVisual(windowRoot).TransformBounds(new Rect(0, 0, cropper.ActualWidth, cropper.ActualHeight)),
                     Full = inside.TransformToVisual(windowRoot).TransformBounds(new Rect(0, 0, inside.ActualWidth, inside.ActualHeight)),
                     Element = cropper,

@@ -573,8 +573,8 @@ namespace PRPR.BooruViewer.Views
                     if (shown != null && clicked != null && shown.Id != clicked.Id)
                     {
                         // Flipped to another picture: show its whole cell, scrolling if need be.
-                        // After a third of a second without luck any part of it will do.
-                        var other = LocateCell(panel, shown, misses >= 2, misses < 20);
+                        // After a fifth of a second without luck any part of it will do.
+                        var other = LocateCell(panel, shown, misses >= 1, misses < 12);
                         misses = other != null && other.InSight ? 0 : misses + 1;
                         return other;
                     }
@@ -653,6 +653,8 @@ namespace PRPR.BooruViewer.Views
                 Tile = visibleRect.IsEmpty ? inner : visibleRect,
                 InSight = !visibleRect.IsEmpty && visibleRect.Height > (whole ? inner.Height - 8 : 1),
                 Element = cell,
+                Scroller = view,
+                ScrollOffset = view?.VerticalOffset ?? 0,
                 Picture = image?.Source
             };
         }

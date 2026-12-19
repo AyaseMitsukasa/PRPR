@@ -33,7 +33,11 @@ namespace PRPR.BooruViewer.Views
         /// <summary>The picture the cell or tile shows, for the copy that flies.</summary>
         public ImageSource Picture;
 
-        /// <summary>Whether any of it shows. The list may still be scrolling to it.</summary>
+        /// <summary>The list it scrolls with, if any, and that list's offset when this was looked up.</summary>
+        public ScrollViewer Scroller;
+        public double ScrollOffset;
+
+        /// <summary>Whether enough of it shows. The list may still be scrolling to it.</summary>
         public bool InSight = true;
     }
 
@@ -235,17 +239,85 @@ namespace PRPR.BooruViewer.Views
                 // back underneath and the copy flies into its cell
                 var overlay = ShowOverlay(picture, box, out var overlayImage);
                 var reveal = _cropReveal;
+                var flipped = FlipView.SelectedIndex != indexFromLastPage;
                 _cropAnimating = true;
-                BackInterceptor.Handler = null;
-                _cropBackUsed = true;
-                this.Frame.GoBack();
 
+                // Laying out the list page and finding the cell takes about a tenth of a second.
+                // The copy starts to shrink right away, so the press is answered at once, and goes
+                // on to the cell from wherever it is by then.
+                imageGrid.Opacity = 0;
+                StartShrink(overlayImage, box);
+                var ignored = Dispatcher.RunAsync(Windows.UI.Core.CoreDispatcherPriority.Low, () =>
+                {
+                    if (this.Frame?.Content != this || !this.Frame.CanGoBack)
+                    {
+                        _cropAnimating = false;
+                        imageGrid.Opacity = 1;
+                        CloseOverlay(overlay);
+                        return;
+                    }
+                    BackInterceptor.Handler = null;
+                    _cropBackUsed = true;
+                    this.Frame.GoBack();
+                    imageGrid.Opacity = 1;
+                    FlyBack(reveal, post, overlay, overlayImage, box, flipped);
+                });
+                return true;
+            }
+            catch (Exception)
+            {
+                _cropAnimating = false;
+                return false;
+            }
+        }
+
+        private static void StartShrink(FrameworkElement copy, Rect box)
+        {
+            const float to = 0.93f;
+            ElementCompositionPreview.SetIsTranslationEnabled(copy, true);
+            var visual = ElementCompositionPreview.GetElementVisual(copy);
+            var compositor = visual.Compositor;
+            var ease = compositor.CreateCubicBezierEasingFunction(new Vector2(0.2f, 0.6f), new Vector2(0.4f, 1f));
+            var scale = compositor.CreateVector3KeyFrameAnimation();
+            scale.InsertKeyFrame(0, Vector3.One);
+            scale.InsertKeyFrame(1, new Vector3(to, to, 1), ease);
+            scale.Duration = TimeSpan.FromMilliseconds(260);
+            var move = compositor.CreateVector3KeyFrameAnimation();
+            move.InsertKeyFrame(0, Vector3.Zero);
+            move.InsertKeyFrame(1, new Vector3((float)box.Width * (1 - to) / 2, (float)box.Height * (1 - to) / 2, 0), ease);
+            move.Duration = scale.Duration;
+            visual.CenterPoint = Vector3.Zero;
+            visual.Properties.InsertVector3("Translation", Vector3.Zero);
+            visual.StartAnimation("Scale", scale);
+            visual.StartAnimation("Translation", move);
+        }
+
+        /// <summary>Move the copy along when the user scrolls the list while it flies, so it still lands on its cell.</summary>
+        /// <returns>Call it to stop following</returns>
+        private static Action FollowScroll(Popup overlay, RevealPlace place)
+        {
+            if (place.Scroller == null || !(overlay.Child is UIElement layer))
+            {
+                return () => { };
+            }
+            var start = place.Scroller.VerticalOffset;
+            var shift = new TranslateTransform();
+            layer.RenderTransform = shift;
+            EventHandler<ScrollViewerViewChangingEventArgs> changing = (s, e) =>
+                shift.Y = start - e.NextView.VerticalOffset;
+            place.Scroller.ViewChanging += changing;
+            return () => place.Scroller.ViewChanging -= changing;
+        }
+
+        private void FlyBack(CropReveal reveal, Models.Post post, Popup overlay, Image overlayImage, Rect box, bool flipped)
+        {
+            try
+            {
                 // Find the cell once the list page has laid out and scrolled back: aiming at where
                 // it was when the picture opened made the copy land and then jump. Right after
                 // going back the page is not laid out yet and the cell's place is nonsense, so
                 // wait (each frame, at most 0.8 s) until it is sensible and settled.
                 // After flipping to another picture the list also has to scroll to its cell.
-                var flipped = FlipView.SelectedIndex != indexFromLastPage;
                 WhenCellSettled(reveal, post, flipped ? null : reveal.Opened, place =>
                 {
                     if (place == null)
@@ -264,6 +336,7 @@ namespace PRPR.BooruViewer.Views
                     {
                         place.Element.Opacity = 0;
                     }
+                    var stopFollowing = FollowScroll(overlay, place);
                     PlayCrop(overlayImage, place, true, () =>
                     {
                         // Landed: show the cell under the copy and let the copy fade, so the last
@@ -272,15 +345,18 @@ namespace PRPR.BooruViewer.Views
                         {
                             place.Element.Opacity = 1;
                         }
-                        FadeOut(overlayImage, () => CloseOverlay(overlay));
-                    }, box, overlayImage);
+                        FadeOut(overlayImage, () =>
+                        {
+                            stopFollowing();
+                            CloseOverlay(overlay);
+                        });
+                    }, box, overlayImage, true);
                 });
-                return true;
             }
             catch (Exception)
             {
                 _cropAnimating = false;
-                return false;
+                CloseOverlay(overlay);
             }
         }
 
@@ -288,6 +364,7 @@ namespace PRPR.BooruViewer.Views
         {
             var watch = System.Diagnostics.Stopwatch.StartNew();
             RevealPlace last = null;
+            var scrolling = 0;
             EventHandler<object> rendering = null;
             rendering = (s, e) =>
             {
@@ -304,9 +381,12 @@ namespace PRPR.BooruViewer.Views
                 var sensible = place != null && place.InSight && place.Full.Width > 40 && place.Full.Height > 40 &&
                     place.Full.X > -window.Width && place.Full.X < window.Width * 2 &&
                     place.Full.Y > -window.Height && place.Full.Y < window.Height * 2;
+                // The user may already be scrolling: no need to wait for that to end, the copy
+                // follows the list
+                scrolling = sensible && last != null && Math.Abs(last.ScrollOffset - place.ScrollOffset) > 0.5 ? scrolling + 1 : 0;
                 var settled = sensible && last != null &&
-                    Math.Abs(last.Full.X - place.Full.X) < 1 && Math.Abs(last.Full.Y - place.Full.Y) < 1 &&
-                    Math.Abs(last.Full.Width - place.Full.Width) < 1;
+                    Math.Abs(last.Full.X - place.Full.X) < 1 && Math.Abs(last.Full.Width - place.Full.Width) < 1 &&
+                    (Math.Abs(last.Full.Y - place.Full.Y) < 1 || scrolling >= 3);
                 if (sensible)
                 {
                     last = place;
@@ -419,7 +499,7 @@ namespace PRPR.BooruViewer.Views
         /// <param name="box">Where the animated element sits, if it is not laid out yet</param>
         /// <param name="animateOn">The element to move, if not the box's inner grid</param>
         private void PlayCrop(FrameworkElement imageGrid, RevealPlace place, bool reverse, Action done,
-            Rect? box = null, FrameworkElement animateOn = null)
+            Rect? box = null, FrameworkElement animateOn = null, bool fromWhereItIs = false)
         {
             var f = box ?? BoundsInWindow(imageGrid);
             if (f.IsEmpty || f.Width <= 0 || f.Height <= 0)
@@ -456,8 +536,11 @@ namespace PRPR.BooruViewer.Views
             Vector3 Pick3(Vector3 open, Vector3 shown, bool end) => (end ^ reverse) ? shown : open;
             float Pick(float open, bool end) => (end ^ reverse) ? 0f : open;
 
-            visual.Scale = Pick3(scaled, Vector3.One, false);
-            visual.Properties.InsertVector3("Translation", Pick3(moved, Vector3.Zero, false));
+            if (!fromWhereItIs)
+            {
+                visual.Scale = Pick3(scaled, Vector3.One, false);
+                visual.Properties.InsertVector3("Translation", Pick3(moved, Vector3.Zero, false));
+            }
             clip.LeftInset = Pick(left, false);
             clip.TopInset = Pick(top, false);
             clip.RightInset = Pick(right, false);
@@ -469,7 +552,11 @@ namespace PRPR.BooruViewer.Views
             Vector3KeyFrameAnimation V(Vector3 from, Vector3 to)
             {
                 var a = compositor.CreateVector3KeyFrameAnimation();
-                a.InsertKeyFrame(0, from);
+                if (!fromWhereItIs)
+                {
+                    // Without this key frame it starts from the current value
+                    a.InsertKeyFrame(0, from);
+                }
                 a.InsertKeyFrame(1, to, ease);
                 a.Duration = CropDuration;
                 return a;

@@ -610,9 +610,7 @@ namespace PRPR.Common.Controls
                             double bottom = row == null ? RowHeight : row.Top + row.Height;
 
                             var offset = currentOffset ?? ParentScrollViewer.VerticalOffset;
-                            // The viewport reaches up behind the page's header, and the list starts
-                            // below it: that much less of the viewport shows rows
-                            var rowsHeight = ParentScrollViewer.ViewportHeight - GetHeaderHeight();
+                            var rowsHeight = GetRowsHeight();
                             if (onlyIfOutOfSight && bottom > offset && top < offset + rowsHeight)
                             {
                                 break;
@@ -637,19 +635,19 @@ namespace PRPR.Common.Controls
             }
         }
         
-        /// <summary>How far below the top of the viewport the first row starts when scrolled to the top.</summary>
-        private double GetHeaderHeight()
+        /// <summary>
+        /// The height in which rows really show. With an overflow margin (ScrollViewerOverflow) the
+        /// viewport is taller than the ScrollViewer itself, 1069 against 919: the rest is drawn
+        /// outside it, behind the page header or off screen.
+        /// </summary>
+        private double GetRowsHeight()
         {
-            try
+            var height = ParentScrollViewer.ViewportHeight;
+            if (ParentScrollViewer.ActualHeight > 0)
             {
-                var top = this.TransformToVisual(ParentScrollViewer).TransformPoint(new Point(0, 0)).Y + ParentScrollViewer.VerticalOffset;
-                // Nonsense while the page is not laid out yet
-                return top > 0 && top < ParentScrollViewer.ViewportHeight / 2 ? top : 0;
+                height = Math.Min(height, ParentScrollViewer.ActualHeight);
             }
-            catch (Exception)
-            {
-                return 0;
-            }
+            return Math.Max(0, height - this.Margin.Top - this.Margin.Bottom);
         }
 
         private double GetPositionY(int index)
