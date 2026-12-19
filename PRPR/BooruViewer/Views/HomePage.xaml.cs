@@ -54,6 +54,11 @@ namespace PRPR.BooruViewer.Views
 
             // 确保 IsRatingFilterUnlocked 为 true
             YandeSettings.Current.IsRatingFilterUnlocked = true;
+
+            if (Diagnostics.Original("bar") && Application.Current.Resources["CommandBarAcrylicBackgroundBrush"] is Brush brush)
+            {
+                BrowseBar.Background = brush;
+            }
         }
 
         #region NavigationHelper
@@ -560,7 +565,7 @@ namespace PRPR.BooruViewer.Views
 
             var panel = (sender as JustifiedWrapPanel);
             var container = panel.ContainerFromItem(e.ClickedItem);
-            if (container != null)
+            if (container != null && !Diagnostics.Original("reveal"))
             {
                 // The picture page grows the picture out of this cell (its own animation, not the
                 // connected animation: that one flew a snapshot that landed and then jumped)
@@ -643,9 +648,12 @@ namespace PRPR.BooruViewer.Views
             }
             var visibleRect = inner;
             var view = panel.ParentScrollViewer;
+            var viewTop = 0.0;
             if (view != null)
             {
-                visibleRect.Intersect(view.TransformToVisual(windowRoot).TransformBounds(new Rect(0, 0, view.ActualWidth, view.ActualHeight)));
+                var viewRect = view.TransformToVisual(windowRoot).TransformBounds(new Rect(0, 0, view.ActualWidth, view.ActualHeight));
+                viewTop = viewRect.Y;
+                visibleRect.Intersect(viewRect);
             }
             return new RevealPlace()
             {
@@ -655,6 +663,7 @@ namespace PRPR.BooruViewer.Views
                 Element = cell,
                 Scroller = view,
                 ScrollOffset = view?.VerticalOffset ?? 0,
+                ViewTop = viewTop,
                 Picture = image?.Source
             };
         }

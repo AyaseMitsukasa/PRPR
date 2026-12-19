@@ -84,6 +84,7 @@ namespace PRPR.BooruViewer.Views
                 {
                     Scroller = scroller,
                     ScrollOffset = scroller?.VerticalOffset ?? 0,
+                    ViewTop = scroller?.TransformToVisual(windowRoot).TransformPoint(new Point(0, 0)).Y ?? 0,
                     Tile = cropper.TransformToVisual(windowRoot).TransformBounds(new Rect(0, 0, cropper.ActualWidth, cropper.ActualHeight)),
                     Full = inside.TransformToVisual(windowRoot).TransformBounds(new Rect(0, 0, inside.ActualWidth, inside.ActualHeight)),
                     Element = cropper,

@@ -203,6 +203,9 @@ namespace PRPR.Common.Controls
 
             public double Height { get; set; }
 
+            /// <summary>Cell widths are stretched by this (only with upstream's fixed row height)</summary>
+            public double Stretch { get; set; } = 1;
+
             public bool IsLastRow { get; set; }
         }
 
@@ -265,8 +268,34 @@ namespace PRPR.Common.Controls
             var currentTop = 0.0;
             var rowStartIndex = 0;
             var currentRowRatio = 0.0;
+            var originalRows = PRPR.Common.Diagnostics.Original("rows");
 
-            for (int i = 0; i < items.Count; i++)
+            if (originalRows)
+            {
+                // As upstream: every row is RowHeight high, its cells stretched to fill the width
+                for (int i = 0; i < items.Count; i++)
+                {
+                    var ratio = GetPreferredRatio(items[i] as IJustifiedWrapPanelItem);
+                    if (i > rowStartIndex && (currentRowRatio + ratio) * targetRowHeight > availableWidth)
+                    {
+                        rows.Add(new RowLayoutInfo()
+                        {
+                            StartIndex = rowStartIndex,
+                            EndIndex = i - 1,
+                            Top = currentTop,
+                            Height = targetRowHeight,
+                            Stretch = availableWidth / (currentRowRatio * targetRowHeight),
+                            IsLastRow = false
+                        });
+                        currentTop += targetRowHeight;
+                        rowStartIndex = i;
+                        currentRowRatio = 0;
+                    }
+                    currentRowRatio += ratio;
+                }
+            }
+
+            for (int i = 0; i < items.Count && !originalRows; i++)
             {
                 var item = items[i] as IJustifiedWrapPanelItem;
                 var itemRatio = GetPreferredRatio(item);
@@ -425,10 +454,15 @@ namespace PRPR.Common.Controls
         /// <returns>Whether the range is updated</returns>
         bool UpdateActiveRange(double visibleTop, double visibleHeight, double parentWidth, bool layoutChanged, double activeWindowScale = 4)
         {
+            var originalCells = PRPR.Common.Diagnostics.Original("cells");
+            if (originalCells)
+            {
+                activeWindowScale = 3;
+            }
             var visibleCenter = visibleTop + visibleHeight / 2.0;
             var halfVisibleWindowsSize = (activeWindowScale / 2.0) * visibleHeight;
-            var activeTop = visibleCenter - halfVisibleWindowsSize - GetMaxRowHeight();
-            var activeBottom = visibleCenter + halfVisibleWindowsSize + GetMaxRowHeight();
+            var activeTop = visibleCenter - halfVisibleWindowsSize - (originalCells ? RowHeight : GetMaxRowHeight());
+            var activeBottom = visibleCenter + halfVisibleWindowsSize + (originalCells ? 0 : GetMaxRowHeight());
 
             var oldFirst = FirstActive;
             var oldLast = LastActive;
@@ -558,7 +592,7 @@ namespace PRPR.Common.Controls
             {
                 if (ContainerFromIndex(i) is ContentControl container && items[i] is IJustifiedWrapPanelItem item)
                 {
-                    container.Measure(new Size(GetPreferredRatio(item) * row.Height, row.Height));
+                    container.Measure(new Size(GetPreferredRatio(item) * row.Height * row.Stretch, row.Height));
                 }
             }
         }
@@ -576,7 +610,7 @@ namespace PRPR.Common.Controls
             {
                 if (ContainerFromIndex(i) is ContentControl container && items[i] is IJustifiedWrapPanelItem item)
                 {
-                    var itemWidth = GetPreferredRatio(item) * row.Height;
+                    var itemWidth = GetPreferredRatio(item) * row.Height * row.Stretch;
                     container.Arrange(new Rect(currentX, row.Top, itemWidth, row.Height));
                     currentX += itemWidth;
                 }

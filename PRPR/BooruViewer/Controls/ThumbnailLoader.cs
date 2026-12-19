@@ -57,6 +57,16 @@ namespace PRPR.BooruViewer.Controls
                 image.Source = null;
                 image.SetValue(LoadKeyProperty, null);
                 image.SetValue(LoadedHeightProperty, 0);
+                if (PRPR.Common.Diagnostics.Original("loader"))
+                {
+                    // As upstream: bound to the address, XAML downloads and decodes it
+                    var address = (e.NewValue as Post)?.BrowseThumbnailUrl;
+                    if (!string.IsNullOrEmpty(address))
+                    {
+                        image.SetBinding(Image.SourceProperty, new Windows.UI.Xaml.Data.Binding() { Source = address });
+                    }
+                    return;
+                }
                 image.Loaded -= Image_Loaded;
                 image.Loaded += Image_Loaded;
                 Hook(image);

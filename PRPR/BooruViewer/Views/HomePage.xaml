@@ -414,7 +414,7 @@
                         </Grid>
                     </UserControl>
 
-                    <CommandBar Grid.RowSpan="1"
+                    <CommandBar x:Name="BrowseBar" Grid.RowSpan="1"
                                 HorizontalContentAlignment="Stretch"
                                 HorizontalAlignment="Stretch"
                                 IsDynamicOverflowEnabled="False"

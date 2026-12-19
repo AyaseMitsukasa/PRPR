@@ -37,6 +37,12 @@ namespace PRPR.BooruViewer.Views
         public ScrollViewer Scroller;
         public double ScrollOffset;
 
+        /// <summary>Whether that list was moving at the time.</summary>
+        public bool Scrolling;
+
+        /// <summary>Where that list begins under the page's header, in window coordinates.</summary>
+        public double ViewTop;
+
         /// <summary>Whether enough of it shows. The list may still be scrolling to it.</summary>
         public bool InSight = true;
     }
@@ -96,6 +102,7 @@ namespace PRPR.BooruViewer.Views
 
             CropReveals.TryGetValue(level, out _cropReveal);
             BackInterceptor.Handler = _cropReveal != null ? (Func<bool>)TryCropBack : null;
+            ShowBackChoice();
         }
 
         private void CropReveal_OnNavigatedFrom(NavigationEventArgs e)
@@ -206,6 +213,31 @@ namespace PRPR.BooruViewer.Views
             timer.Start();
         }
 
+        // Temporary, for the user to compare: the closing animation that shrinks at once (new), or
+        // the one before it, where the picture waits for its cell and then flies (old)
+        private static bool _oldBack = false;
+
+        private void ShowBackChoice()
+        {
+            BackChoice.Visibility = _cropReveal != null ? Visibility.Visible : Visibility.Collapsed;
+            NewBackButton.BorderThickness = new Thickness(_oldBack ? 0 : 2);
+            OldBackButton.BorderThickness = new Thickness(_oldBack ? 2 : 0);
+        }
+
+        private void NewBackButton_Click(object sender, RoutedEventArgs e) => BackWith(false);
+
+        private void OldBackButton_Click(object sender, RoutedEventArgs e) => BackWith(true);
+
+        private void BackWith(bool old)
+        {
+            _oldBack = old;
+            ShowBackChoice();
+            if (!BackInterceptor.TryIntercept() && this.Frame.CanGoBack)
+            {
+                this.Frame.GoBack();
+            }
+        }
+
         private bool TryCropBack()
         {
             if (_cropAnimating)
@@ -241,6 +273,16 @@ namespace PRPR.BooruViewer.Views
                 var reveal = _cropReveal;
                 var flipped = FlipView.SelectedIndex != indexFromLastPage;
                 _cropAnimating = true;
+                PRPR.Common.Diagnostics.Event($"crop back old={_oldBack}");
+
+                if (_oldBack)
+                {
+                    BackInterceptor.Handler = null;
+                    _cropBackUsed = true;
+                    this.Frame.GoBack();
+                    FlyBack(reveal, post, overlay, overlayImage, box, flipped, false);
+                    return true;
+                }
 
                 // Laying out the list page and finding the cell takes about a tenth of a second.
                 // The copy starts to shrink right away, so the press is answered at once, and goes
@@ -260,7 +302,7 @@ namespace PRPR.BooruViewer.Views
                     _cropBackUsed = true;
                     this.Frame.GoBack();
                     imageGrid.Opacity = 1;
-                    FlyBack(reveal, post, overlay, overlayImage, box, flipped);
+                    FlyBack(reveal, post, overlay, overlayImage, box, flipped, true);
                 });
                 return true;
             }
@@ -296,20 +338,74 @@ namespace PRPR.BooruViewer.Views
         /// <returns>Call it to stop following</returns>
         private static Action FollowScroll(Popup overlay, RevealPlace place)
         {
-            if (place.Scroller == null || !(overlay.Child is UIElement layer))
+            if (place.Scroller == null || !((overlay.Child as Canvas)?.Children.FirstOrDefault() is UIElement layer))
             {
                 return () => { };
             }
-            var start = place.Scroller.VerticalOffset;
-            var shift = new TranslateTransform();
-            layer.RenderTransform = shift;
+
+            // The compositor moves the copy together with the list, in the same frame. Moving it
+            // from ViewChanging (the UI thread, at best every frame and often every second or
+            // third one) left it behind the list by a different amount each frame: it jerked.
+            ElementCompositionPreview.SetIsTranslationEnabled(layer, true);
+            var visual = ElementCompositionPreview.GetElementVisual(layer);
+            var following = false;
+            void Follow()
+            {
+                if (following)
+                {
+                    return;
+                }
+                following = true;
+                var follow = visual.Compositor.CreateExpressionAnimation("scroll.Translation.Y + origin");
+                follow.SetReferenceParameter("scroll", ElementCompositionPreview.GetScrollViewerManipulationPropertySet(place.Scroller));
+                follow.SetScalarParameter("origin", (float)place.ScrollOffset);
+                visual.StartAnimation("Translation.Y", follow);
+                PRPR.Common.Diagnostics.Event($"crop back follows the list from {place.ScrollOffset:0}");
+            }
+
+            // Only once the list really moves: the ScrollViewer may not have told the compositor
+            // its position yet, right after the page came back
             EventHandler<ScrollViewerViewChangingEventArgs> changing = (s, e) =>
-                shift.Y = start - e.NextView.VerticalOffset;
+            {
+                if (Math.Abs(e.NextView.VerticalOffset - place.ScrollOffset) > 0.5)
+                {
+                    Follow();
+                }
+            };
             place.Scroller.ViewChanging += changing;
+            if (place.Scrolling)
+            {
+                Follow();
+            }
             return () => place.Scroller.ViewChanging -= changing;
         }
 
-        private void FlyBack(CropReveal reveal, Models.Post post, Popup overlay, Image overlayImage, Rect box, bool flipped)
+        /// <summary>
+        /// Let the copy slip under the page's header on its way back, as its cell does. The edge
+        /// comes down with the copy's own movement, so it never cuts a copy that lands below it.
+        /// </summary>
+        private static void SlipUnderHeader(Popup overlay, RevealPlace place)
+        {
+            if (place.ViewTop <= 0 || !(overlay.Child is Canvas frame))
+            {
+                return;
+            }
+            var visual = ElementCompositionPreview.GetElementVisual(frame);
+            var compositor = visual.Compositor;
+            var clip = compositor.CreateInsetClip();
+            visual.Clip = clip;
+            var edge = compositor.CreateScalarKeyFrameAnimation();
+            edge.InsertKeyFrame(0, 0);
+            edge.InsertKeyFrame(1, (float)place.ViewTop, CropEase(compositor));
+            edge.Duration = CropDuration;
+            clip.StartAnimation("TopInset", edge);
+        }
+
+        // Both ways start fast and settle gently
+        private static CompositionEasingFunction CropEase(Compositor compositor) =>
+            compositor.CreateCubicBezierEasingFunction(new Vector2(0.1f, 0.9f), new Vector2(0.2f, 1f));
+
+        private void FlyBack(CropReveal reveal, Models.Post post, Popup overlay, Image overlayImage, Rect box, bool flipped, bool shrinking)
         {
             try
             {
@@ -337,6 +433,7 @@ namespace PRPR.BooruViewer.Views
                         place.Element.Opacity = 0;
                     }
                     var stopFollowing = FollowScroll(overlay, place);
+                    SlipUnderHeader(overlay, place);
                     PlayCrop(overlayImage, place, true, () =>
                     {
                         // Landed: show the cell under the copy and let the copy fade, so the last
@@ -350,7 +447,7 @@ namespace PRPR.BooruViewer.Views
                             stopFollowing();
                             CloseOverlay(overlay);
                         });
-                    }, box, overlayImage, true);
+                    }, box, overlayImage, shrinking);
                 });
             }
             catch (Exception)
@@ -389,6 +486,7 @@ namespace PRPR.BooruViewer.Views
                     (Math.Abs(last.Full.Y - place.Full.Y) < 1 || scrolling >= 3);
                 if (sensible)
                 {
+                    place.Scrolling = scrolling > 0;
                     last = place;
                 }
 
@@ -465,8 +563,13 @@ namespace PRPR.BooruViewer.Views
             image = CreateCopy(picture, box);
             Canvas.SetLeft(image, box.X);
             Canvas.SetTop(image, box.Y);
-            var canvas = new Canvas() { IsHitTestVisible = false };
-            canvas.Children.Add(image);
+            // The inner canvas moves along with the list; the outer one, as big as the window, stays
+            // and is cut off at the list page's header
+            var layer = new Canvas() { IsHitTestVisible = false };
+            layer.Children.Add(image);
+            var window = Window.Current.Bounds;
+            var canvas = new Canvas() { IsHitTestVisible = false, Width = window.Width, Height = window.Height };
+            canvas.Children.Add(layer);
             var popup = new Popup() { Child = canvas, IsHitTestVisible = false };
             popup.IsOpen = true;
             return popup;
@@ -530,8 +633,7 @@ namespace PRPR.BooruViewer.Views
             visual.Clip = clip;
             visual.CenterPoint = Vector3.Zero;
 
-            // Both ways start fast and settle gently
-            var ease = compositor.CreateCubicBezierEasingFunction(new Vector2(0.1f, 0.9f), new Vector2(0.2f, 1f));
+            var ease = CropEase(compositor);
 
             Vector3 Pick3(Vector3 open, Vector3 shown, bool end) => (end ^ reverse) ? shown : open;
             float Pick(float open, bool end) => (end ^ reverse) ? 0f : open;

@@ -312,6 +312,15 @@
         <!-- The copy that flies in from a list cell when a picture opens: over the picture, under the buttons -->
         <Canvas x:Name="RevealLayer" Grid.RowSpan="99" Grid.ColumnSpan="99" IsHitTestVisible="False"/>
 
+        <!-- Temporary: go back with the new or the old closing animation, to compare them -->
+        <StackPanel x:Name="BackChoice" Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Canvas.ZIndex="1"
+                    HorizontalAlignment="Left" VerticalAlignment="Top" Margin="12" Visibility="Collapsed">
+            <Button x:Name="NewBackButton" Content="返回（新動畫）" Click="NewBackButton_Click" Margin="0,0,8,0"
+                    Foreground="White" Background="#A0000000" BorderBrush="White" AllowFocusOnInteraction="False" IsTabStop="False"/>
+            <Button x:Name="OldBackButton" Content="返回（舊動畫）" Click="OldBackButton_Click"
+                    Foreground="White" Background="#A0000000" BorderBrush="White" AllowFocusOnInteraction="False" IsTabStop="False"/>
+        </StackPanel>
+
         <Grid x:Name="dummyGrid"  Grid.Row="1" Grid.Column="1"  Margin="0" HorizontalAlignment="Left"/>
 
         <Grid x:Name="Buttons" Grid.Row="1" Grid.Column="1"

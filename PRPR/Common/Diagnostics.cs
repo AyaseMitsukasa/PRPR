@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
 using Windows.Storage;
 using Windows.System;
@@ -24,6 +25,11 @@ namespace PRPR.Common
     ///   frametimer=on|off         log frame times and memory to LocalState\frames.log (default off)
     ///   eventlog=on|off           log timestamped list events (realize, load more, slow UI frames, page changes,
     ///                             memory each second, F12 marks) to LocalState\events.log (default off)
+    ///   loader, cells, rows, more, bar, reveal = original
+    ///                             do that one part of the list page as upstream did: thumbnails bound to their address;
+    ///                             3 screens of cells instead of 4; rows of one height; loading more later and less;
+    ///                             the search bar's own acrylic; no animation of our own between list and picture
+    ///   like=original             all of those at once, and thumb=preview; name=ours takes one out again
     ///   wheel=native|smooth       ScrollViewer's own wheel animation, or ours (default native; ours is kept for comparison)
     /// </summary>
     public static class Diagnostics
@@ -58,7 +64,10 @@ namespace PRPR.Common
             return _switches.TryGetValue(key, out var value) ? value : defaultValue;
         }
 
-        public static string ThumbnailSource => Get("thumb", "sample");
+        public static string ThumbnailSource => Get("thumb", Get("like", "ours") == "original" ? "preview" : "sample");
+
+        /// <summary>Whether to do this part of the list page as upstream did, to find what makes the scrolling jumpy.</summary>
+        public static bool Original(string part) => Get(part, Get("like", "ours")) == "original";
 
         public static bool SmoothWheel => Get("wheel", "native") == "smooth";
 
@@ -258,6 +267,7 @@ namespace PRPR.Common
                     // Diagnostics must never break the app
                 }
             }
+            Event("switches " + string.Join(" ", _switches.Select(s => s.Key + "=" + s.Value)));
             Clock.Start();
             CompositionTarget.Rendering += CompositionTarget_Rendering;
         }

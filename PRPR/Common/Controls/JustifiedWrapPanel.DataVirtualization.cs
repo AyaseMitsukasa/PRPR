@@ -27,7 +27,7 @@ namespace PRPR.Common.Controls
             {
                 return;
             }
-            if (ParentScrollViewer != null && ParentScrollViewer.VerticalOffset > ParentScrollViewer.ScrollableHeight - LoadMoreTriggerViewportMultiplier * ParentScrollViewer.ViewportHeight &&
+            if (ParentScrollViewer != null && ParentScrollViewer.VerticalOffset > ParentScrollViewer.ScrollableHeight - (PRPR.Common.Diagnostics.Original("more") ? 1.5 : LoadMoreTriggerViewportMultiplier) * ParentScrollViewer.ViewportHeight &&
                 !loading && ItemsSource is ISupportIncrementalLoading && ((ISupportIncrementalLoading)ItemsSource).HasMoreItems)
             {
                 await LoadMoreItemsAsync();
@@ -36,6 +36,11 @@ namespace PRPR.Common.Controls
 
         async Task LoadMoreItemsAsync()
         {
+            if (PRPR.Common.Diagnostics.Original("more"))
+            {
+                await LoadMoreItemsAsync(Math.Max((uint)Containers.Count / 2, 10));
+                return;
+            }
             // Preload roughly one active window so row height recalculation
             // happens before the user actually reaches the bottom.
             await LoadMoreItemsAsync(Math.Max((uint)Containers.Count, MinimumPrefetchItemCount));
