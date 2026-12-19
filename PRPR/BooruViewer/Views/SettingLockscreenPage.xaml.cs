@@ -101,7 +101,11 @@ namespace PRPR.BooruViewer.Views
 
             while (p.Count < 50 && p.HasMoreItems)
             {
-                await p.LoadMoreItemsAsync(1);
+                if ((await p.LoadMoreItemsAsync(1)).Count == 0)
+                {
+                    // The site counts posts it does not return: asking on would never end
+                    break;
+                }
             }
 
             List<int> timeSpans = new List<int>();

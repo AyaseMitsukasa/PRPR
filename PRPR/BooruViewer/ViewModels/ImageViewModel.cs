@@ -88,13 +88,21 @@ namespace PRPR.BooruViewer.ViewModels
             }
             else if (e.Action == NotifyCollectionChangedAction.Reset)
             {
-                Images.Clear();
+                // The filter changed and the list was rebuilt. Emptying the pictures here left
+                // the page with only those loaded later, so a picture opened from the list could
+                // be a different one. Leave them alone; the page starts over on the next open.
+                IsStale = true;
+                Detach();
             }
             else
             {
 
             }
         }
+
+
+        /// <summary>The post list has been rebuilt since: Images no longer matches it.</summary>
+        public bool IsStale { get; private set; } = false;
 
 
         private int _selectedIndex = 0;

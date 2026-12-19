@@ -115,11 +115,21 @@ namespace PRPR.Common
             Refilter();
         }
 
+        private bool _appending = false;
+
         private void AppendFilteredItems(IEnumerable<T> items)
         {
-            foreach (var item in items)
+            _appending = true;
+            try
             {
-                this.Add(item);
+                foreach (var item in items)
+                {
+                    this.Add(item);
+                }
+            }
+            finally
+            {
+                _appending = false;
             }
         }
 
@@ -153,6 +163,14 @@ namespace PRPR.Common
 
         async Task<LoadMoreItemsResult> LoadMoreItemsAsync(CancellationToken c, uint count)
         {
+            if (_appending)
+            {
+                // Asked by a listener while items are being added: more are already on their way,
+                // and an ObservableCollection must not change inside its own change event
+                PRPR.Common.Diagnostics.Event("filter loadmore asked while adding: ignored");
+                return new LoadMoreItemsResult { Count = 0 };
+            }
+
             try
             {
                 PRPR.Common.Diagnostics.Phase($"filter loadmore count={this.Count}");
@@ -198,6 +216,7 @@ namespace PRPR.Common
             }
             catch (Exception ex)
             {
+                PRPR.Common.Diagnostics.Event("filter loadmore failed: " + ex.Message);
                 return new LoadMoreItemsResult { Count = 0 };
             }
         }

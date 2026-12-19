@@ -65,6 +65,7 @@ namespace PRPR.BooruViewer.Views
         protected override void OnNavigatedTo(NavigationEventArgs e)
         {
             PRPR.Common.Diagnostics.Event($"nav image {e.NavigationMode}");
+            _onScreen = true;
             CropReveal_OnNavigatedTo(e);
             this.navigationHelper.OnNavigatedTo(e);
         }
@@ -72,6 +73,7 @@ namespace PRPR.BooruViewer.Views
         protected override void OnNavigatedFrom(NavigationEventArgs e)
         {
             this.navigationHelper.OnNavigatedFrom(e);
+            _onScreen = false;
             CropReveal_OnNavigatedFrom(e);
             StopAutoJpeg();
             var cropBackUsed = _cropBackUsed;
@@ -145,7 +147,11 @@ namespace PRPR.BooruViewer.Views
                 // Get Posts
                 if (ImagePage.PostDataStack.Peek() != null)
                 {
-                    if (this.ImagesViewModel.Posts !=  ImagePage.PostDataStack.Peek() as ObservableCollection<Post>)
+                    // Also when a filter change has rebuilt the list since: its pictures and
+                    // their order are no longer the ones this page has. (Not when going back to
+                    // a picture: that one stays as the user left it.)
+                    if (this.ImagesViewModel.Posts !=  ImagePage.PostDataStack.Peek() as ObservableCollection<Post> ||
+                        (this.ImagesViewModel.IsStale && e.PageState == null))
                     {
                         if (PRPR.Common.Diagnostics.LeakFix)
                         {
@@ -171,6 +177,17 @@ namespace PRPR.BooruViewer.Views
                 {
                     // The page is resuming, go to the index where the user was leaving
                     indexFromLastPage = (int)e.PageState["Index"];
+                    if (e.PageState.ContainsKey("PostId"))
+                    {
+                        // The list may have been filtered again since: find the picture itself
+                        var images = this.ImagesViewModel.Images;
+                        var postId = (int)e.PageState["PostId"];
+                        if (indexFromLastPage >= images.Count || images[indexFromLastPage].Post.Id != postId)
+                        {
+                            var found = images.FirstOrDefault(o => o.Post.Id == postId);
+                            indexFromLastPage = found != null ? images.IndexOf(found) : Math.Min(indexFromLastPage, images.Count - 1);
+                        }
+                    }
                 }
                 else
                 {
@@ -808,6 +825,12 @@ namespace PRPR.BooruViewer.Views
 
         private async void FlipView_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
+            if (!_onScreen)
+            {
+                // The page is kept while another one shows, and its picture list still follows
+                // the browse list: nothing to do for changes nobody sees
+                return;
+            }
             ScheduleAutoJpeg();
             FlipView.UpdateLayout();
             if (FlipView.SelectedIndex == indexFromLastPage && readyForConnectedAnimation)
@@ -816,15 +839,7 @@ namespace PRPR.BooruViewer.Views
             }
 
             // Increamental load when needed (e.g. last 3)
-            if (ImagesViewModel.SelectedIndex >= ImagesViewModel.Images.Count - 10)
-            {
-                uint newItemCount = 0;
-                while (ImagesViewModel.Posts != null && ImagesViewModel.Posts is ISupportIncrementalLoading && (ImagesViewModel.Posts as ISupportIncrementalLoading).HasMoreItems && newItemCount == 0)
-                {
-                    var result = await (ImagesViewModel.Posts as ISupportIncrementalLoading).LoadMoreItemsAsync(10);
-                    newItemCount = result.Count;
-                }
-            }
+            await LoadMoreNearEndAsync();
 
 
             if (ImagesViewModel.SelectedImageViewModel != null)
@@ -833,6 +848,44 @@ namespace PRPR.BooruViewer.Views
                 tasks.Add(ImagesViewModel.SelectedImageViewModel.UpdateIsFavorited());
                 tasks.Add(ImagesViewModel.SelectedImageViewModel.UpdateComments());
                 //await Task.WhenAll(tasks);
+            }
+        }
+
+        bool _onScreen = false;
+        bool _loadingMore = false;
+
+        private async Task LoadMoreNearEndAsync()
+        {
+            if (_loadingMore || ImagesViewModel.SelectedIndex < ImagesViewModel.Images.Count - 10 ||
+                !(ImagesViewModel.Posts is ISupportIncrementalLoading source))
+            {
+                return;
+            }
+
+            _loadingMore = true;
+            try
+            {
+                // Never from inside the list's own change event. There the list refuses to change
+                // again and loads nothing, and this used to ask again for ever without giving
+                // the UI thread back: the app hung, most often after changing the filter.
+                await Task.Yield();
+
+                for (var tries = 0; tries < 3 && _onScreen && source.HasMoreItems; tries++)
+                {
+                    var result = await source.LoadMoreItemsAsync(10);
+                    if (result.Count > 0)
+                    {
+                        break;
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                PRPR.Common.Diagnostics.Event("picture page loadmore failed: " + ex.Message);
+            }
+            finally
+            {
+                _loadingMore = false;
             }
         }
 
