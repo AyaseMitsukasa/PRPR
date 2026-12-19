@@ -610,15 +610,18 @@ namespace PRPR.Common.Controls
                             double bottom = row == null ? RowHeight : row.Top + row.Height;
 
                             var offset = currentOffset ?? ParentScrollViewer.VerticalOffset;
-                            if (onlyIfOutOfSight && bottom > offset && top < offset + ParentScrollViewer.ViewportHeight)
+                            // The viewport reaches up behind the page's header, and the list starts
+                            // below it: that much less of the viewport shows rows
+                            var rowsHeight = ParentScrollViewer.ViewportHeight - GetHeaderHeight();
+                            if (onlyIfOutOfSight && bottom > offset && top < offset + rowsHeight)
                             {
                                 break;
                             }
-                            PRPR.Common.Diagnostics.Event($"scroll into view index={index} row={top:0}-{bottom:0} offset={offset:0} viewport={ParentScrollViewer.ViewportHeight:0} scrollable={ParentScrollViewer.ScrollableHeight:0}");
-                            if (offset + ParentScrollViewer.ViewportHeight + ParentScrollViewer.Margin.Top < bottom)
+                            PRPR.Common.Diagnostics.Event($"scroll into view index={index} row={top:0}-{bottom:0} offset={offset:0} viewport={ParentScrollViewer.ViewportHeight:0} rows={rowsHeight:0} scrollable={ParentScrollViewer.ScrollableHeight:0}");
+                            if (offset + rowsHeight < bottom)
                             {
                                 // The target is below the viewport, align the item to the button of viewport
-                                ParentScrollViewer.ChangeView(null, bottom - ParentScrollViewer.ViewportHeight - ParentScrollViewer.Margin.Top, null, true);
+                                ParentScrollViewer.ChangeView(null, bottom - rowsHeight, null, true);
                             }
                             else if (top < offset)
                             {
@@ -634,6 +637,21 @@ namespace PRPR.Common.Controls
             }
         }
         
+        /// <summary>How far below the top of the viewport the first row starts when scrolled to the top.</summary>
+        private double GetHeaderHeight()
+        {
+            try
+            {
+                var top = this.TransformToVisual(ParentScrollViewer).TransformPoint(new Point(0, 0)).Y + ParentScrollViewer.VerticalOffset;
+                // Nonsense while the page is not laid out yet
+                return top > 0 && top < ParentScrollViewer.ViewportHeight / 2 ? top : 0;
+            }
+            catch (Exception)
+            {
+                return 0;
+            }
+        }
+
         private double GetPositionY(int index)
         {
             var row = GetRowForIndex(index);

@@ -814,7 +814,20 @@ namespace PRPR.BooruViewer.Views
         /// </summary>
         private void Background_ImageOpened(object sender, RoutedEventArgs e)
         {
+            PRPR.Common.Diagnostics.Event("glow small picture opened");
             NudgeGlow();
+        }
+
+        private int _glowCellPostId = -1;
+
+        /// <summary>
+        /// Glow at once with the picture the list cell already has. The small picture comes from
+        /// the site, the list does not use it, and the glow stayed grey for the second it took.
+        /// </summary>
+        private void ShowGlowFromCell(Post post, ImageSource picture)
+        {
+            _glowCellPostId = post?.Id ?? -1;
+            GlowCell.Source = picture;
         }
 
         private void NudgeGlow()
@@ -830,6 +843,11 @@ namespace PRPR.BooruViewer.Views
                 // The page is kept while another one shows, and its picture list still follows
                 // the browse list: nothing to do for changes nobody sees
                 return;
+            }
+            var selected = ImagesViewModel.SelectedImageViewModel?.Post;
+            if (selected != null && selected.Id != _glowCellPostId)
+            {
+                GlowCell.Source = null;
             }
             ScheduleAutoJpeg();
             FlipView.UpdateLayout();

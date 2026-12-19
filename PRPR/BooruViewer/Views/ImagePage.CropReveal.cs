@@ -128,6 +128,7 @@ namespace PRPR.BooruViewer.Views
                 return false;
             }
             _cropReveal.Opened = place;
+            ShowGlowFromCell((imageGrid.DataContext as ViewModels.ImageViewModel)?.Post, place.Picture);
             NudgeGlow();
 
             imageGrid.Opacity = 0;

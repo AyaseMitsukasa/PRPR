@@ -230,6 +230,8 @@
         <!--Background-->
         <FCU:Grid Grid.RowSpan="99" Grid.ColumnSpan="99">
             <Grid HorizontalAlignment="Center" VerticalAlignment="Center">
+                <!-- The glow before the small picture has come from the site: what the list cell shows -->
+                <Image x:Name="GlowCell" Stretch="UniformToFill" VerticalAlignment="Center" HorizontalAlignment="Center"/>
                 <Image x:Name="Background" Stretch="UniformToFill" VerticalAlignment="Center" HorizontalAlignment="Center" 
                        Source="{Binding SelectedImageViewModel.Post.PreviewUrl}" ImageOpened="Background_ImageOpened"/>
             </Grid>

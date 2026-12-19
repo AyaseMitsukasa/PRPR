@@ -567,12 +567,22 @@ namespace PRPR.BooruViewer.Views
                 // It looks the cell up again when going back (the list may have scrolled)
                 // and for whichever picture is on screen then (the user may have flipped)
                 var misses = 0;
+                var clicked = e.ClickedItem as Post;
                 ImagePage.RevealLocate = shown =>
                 {
+                    if (shown != null && clicked != null && shown.Id != clicked.Id)
+                    {
+                        // Flipped to another picture: show its whole cell, scrolling if need be.
+                        // After a third of a second without luck any part of it will do.
+                        var other = LocateCell(panel, shown, misses >= 2, misses < 20);
+                        misses = other != null && other.InSight ? 0 : misses + 1;
+                        return other;
+                    }
+
                     // Asked every frame when going back. Scroll to the cell only once it has been
                     // out of sight for a while: the list may still be going back to the place the
                     // user left it at, and scrolling earlier would spoil that.
-                    var place = LocateCell(panel, shown, misses >= 8);
+                    var place = LocateCell(panel, shown, misses >= 8, false);
                     misses = place != null && place.InSight ? 0 : misses + 1;
                     return place;
                 };
@@ -586,7 +596,7 @@ namespace PRPR.BooruViewer.Views
         }
 
         /// <summary>Where a list cell sits now, for the picture page's opening and closing animation.</summary>
-        private static RevealPlace LocateCell(JustifiedWrapPanel panel, Post post, bool scrollToIt)
+        private static RevealPlace LocateCell(JustifiedWrapPanel panel, Post post, bool scrollToIt, bool whole)
         {
             if (post == null)
             {
@@ -599,7 +609,7 @@ namespace PRPR.BooruViewer.Views
             {
                 // Flipped far from where the list was: bring the cell into view. The scroll asked
                 // for when the page loaded again did not happen (too early, it seems).
-                panel.ScrollIntoView(item, ScrollIntoViewAlignment.Default, null, true);
+                panel.ScrollIntoView(item, ScrollIntoViewAlignment.Default, null, !whole);
             }
             if (item == null || !(panel.ContainerFromItem(item) is ContentControl cell) || cell.ActualWidth <= 0)
             {
@@ -641,7 +651,7 @@ namespace PRPR.BooruViewer.Views
             {
                 Full = full,
                 Tile = visibleRect.IsEmpty ? inner : visibleRect,
-                InSight = !visibleRect.IsEmpty && visibleRect.Height > 1,
+                InSight = !visibleRect.IsEmpty && visibleRect.Height > (whole ? inner.Height - 8 : 1),
                 Element = cell,
                 Picture = image?.Source
             };
