@@ -106,10 +106,13 @@ namespace PRPR.BooruViewer.Views
             CropReveals.TryGetValue(level, out _cropReveal);
             BackInterceptor.Handler = _cropReveal != null ? (Func<bool>)TryCropBack : null;
             ShowBackChoice();
+            Window.Current.CoreWindow.Dispatcher.AcceleratorKeyActivated -= BackChoice_KeyActivated;
+            Window.Current.CoreWindow.Dispatcher.AcceleratorKeyActivated += BackChoice_KeyActivated;
         }
 
         private void CropReveal_OnNavigatedFrom(NavigationEventArgs e)
         {
+            Window.Current.CoreWindow.Dispatcher.AcceleratorKeyActivated -= BackChoice_KeyActivated;
             BackInterceptor.Handler = null;
             RemoveOpenCopy(_openCopy);
             if (e.NavigationMode == NavigationMode.Back)
@@ -218,7 +221,33 @@ namespace PRPR.BooruViewer.Views
 
         // Temporary, for the user to compare: the closing animation that shrinks at once (new), or
         // the one before it, where the picture waits for its cell and then flies (old)
+        // The two buttons and the keys 1 (new) and 2 (old) play it at half speed, the wait for the
+        // cell included; the other ways back play it as it is.
         private static bool _oldBack = false;
+        private bool _slowNext = false;
+        private double _backSlow = 1;
+        private readonly System.Diagnostics.Stopwatch _backWatch = new System.Diagnostics.Stopwatch();
+
+        private void BackChoice_KeyActivated(CoreDispatcher sender, AcceleratorKeyEventArgs e)
+        {
+            if (_cropReveal == null || e.EventType != CoreAcceleratorKeyEventType.KeyDown || e.KeyStatus.WasKeyDown)
+            {
+                return;
+            }
+            switch (e.VirtualKey)
+            {
+                case Windows.System.VirtualKey.Number1:
+                case Windows.System.VirtualKey.NumberPad1:
+                    e.Handled = true;
+                    BackWith(false);
+                    break;
+                case Windows.System.VirtualKey.Number2:
+                case Windows.System.VirtualKey.NumberPad2:
+                    e.Handled = true;
+                    BackWith(true);
+                    break;
+            }
+        }
 
         private void ShowBackChoice()
         {
@@ -233,9 +262,16 @@ namespace PRPR.BooruViewer.Views
 
         private void BackWith(bool old)
         {
+            if (_cropAnimating)
+            {
+                return;
+            }
             _oldBack = old;
             ShowBackChoice();
-            if (!BackInterceptor.TryIntercept() && this.Frame.CanGoBack)
+            _slowNext = true;
+            var taken = BackInterceptor.TryIntercept();
+            _slowNext = false;
+            if (!taken && this.Frame.CanGoBack)
             {
                 this.Frame.GoBack();
             }
@@ -247,6 +283,8 @@ namespace PRPR.BooruViewer.Views
             {
                 return true;
             }
+            _backSlow = _slowNext ? 2 : 1;
+            _backWatch.Restart();
             var post = ImagesViewModel?.SelectedImageViewModel?.Post;
             if (_cropReveal == null || !this.Frame.CanGoBack || FlipView.SelectedIndex < 0 || post == null)
             {
@@ -276,7 +314,7 @@ namespace PRPR.BooruViewer.Views
                 var reveal = _cropReveal;
                 var flipped = FlipView.SelectedIndex != indexFromLastPage;
                 _cropAnimating = true;
-                PRPR.Common.Diagnostics.Event($"crop back old={_oldBack}");
+                PRPR.Common.Diagnostics.Event($"crop back old={_oldBack} slow={_backSlow}");
 
                 if (_oldBack)
                 {
@@ -291,7 +329,7 @@ namespace PRPR.BooruViewer.Views
                 // The copy starts to shrink right away, so the press is answered at once, and goes
                 // on to the cell from wherever it is by then.
                 imageGrid.Opacity = 0;
-                StartShrink(overlayImage, box);
+                StartShrink(overlayImage, box, _backSlow);
                 var ignored = Dispatcher.RunAsync(Windows.UI.Core.CoreDispatcherPriority.Low, () =>
                 {
                     if (this.Frame?.Content != this || !this.Frame.CanGoBack)
@@ -316,7 +354,7 @@ namespace PRPR.BooruViewer.Views
             }
         }
 
-        private static void StartShrink(FrameworkElement copy, Rect box)
+        private static void StartShrink(FrameworkElement copy, Rect box, double slow)
         {
             const float to = 0.93f;
             ElementCompositionPreview.SetIsTranslationEnabled(copy, true);
@@ -326,7 +364,7 @@ namespace PRPR.BooruViewer.Views
             var scale = compositor.CreateVector3KeyFrameAnimation();
             scale.InsertKeyFrame(0, Vector3.One);
             scale.InsertKeyFrame(1, new Vector3(to, to, 1), ease);
-            scale.Duration = TimeSpan.FromMilliseconds(260);
+            scale.Duration = TimeSpan.FromMilliseconds(260 * slow);
             var move = compositor.CreateVector3KeyFrameAnimation();
             move.InsertKeyFrame(0, Vector3.Zero);
             move.InsertKeyFrame(1, new Vector3((float)box.Width * (1 - to) / 2, (float)box.Height * (1 - to) / 2, 0), ease);
@@ -387,7 +425,7 @@ namespace PRPR.BooruViewer.Views
         /// Let the copy slip under the page's header on its way back, as its cell does. The edge
         /// comes down with the copy's own movement, so it never cuts a copy that lands below it.
         /// </summary>
-        private static void SlipUnderHeader(Popup overlay, RevealPlace place)
+        private static void SlipUnderHeader(Popup overlay, RevealPlace place, TimeSpan duration)
         {
             if (place.ViewTop <= 0 || !(overlay.Child is Canvas frame))
             {
@@ -400,7 +438,7 @@ namespace PRPR.BooruViewer.Views
             var edge = compositor.CreateScalarKeyFrameAnimation();
             edge.InsertKeyFrame(0, 0);
             edge.InsertKeyFrame(1, (float)place.ViewTop, CropEase(compositor));
-            edge.Duration = CropDuration;
+            edge.Duration = duration;
             clip.StartAnimation("TopInset", edge);
         }
 
@@ -436,7 +474,7 @@ namespace PRPR.BooruViewer.Views
                         place.Element.Opacity = 0;
                     }
                     var stopFollowing = FollowScroll(overlay, place);
-                    SlipUnderHeader(overlay, place);
+                    SlipUnderHeader(overlay, place, TimeSpan.FromMilliseconds(CropDuration.TotalMilliseconds * _backSlow));
                     PlayCrop(overlayImage, place, true, () =>
                     {
                         // Landed: show the cell under the copy and let the copy fade, so the last
@@ -449,7 +487,7 @@ namespace PRPR.BooruViewer.Views
                         {
                             stopFollowing();
                             CloseOverlay(overlay);
-                        });
+                        }, _backSlow);
                     }, box, overlayImage, shrinking);
                 });
             }
@@ -465,6 +503,8 @@ namespace PRPR.BooruViewer.Views
             var watch = System.Diagnostics.Stopwatch.StartNew();
             RevealPlace last = null;
             var scrolling = 0;
+            var slow = _backSlow;
+            double? flyAt = null;
             EventHandler<object> rendering = null;
             rendering = (s, e) =>
             {
@@ -493,7 +533,12 @@ namespace PRPR.BooruViewer.Views
                     last = place;
                 }
 
-                if (settled || watch.ElapsedMilliseconds > 800)
+                if (settled && flyAt == null)
+                {
+                    // At half speed the time from the press to here counts double too
+                    flyAt = _backWatch.Elapsed.TotalMilliseconds * slow;
+                }
+                if ((settled && (slow <= 1 || _backWatch.Elapsed.TotalMilliseconds >= flyAt)) || watch.ElapsedMilliseconds > 800 * slow)
                 {
                     Windows.UI.Xaml.Media.CompositionTarget.Rendering -= rendering;
                     var chosen = settled ? place : (last ?? fallback);
@@ -516,7 +561,7 @@ namespace PRPR.BooruViewer.Views
             }
         }
 
-        private static void FadeOut(UIElement image, Action done)
+        private static void FadeOut(UIElement image, Action done, double slow = 1)
         {
             try
             {
@@ -525,7 +570,7 @@ namespace PRPR.BooruViewer.Views
                 var fade = compositor.CreateScalarKeyFrameAnimation();
                 fade.InsertKeyFrame(0, 1f);
                 fade.InsertKeyFrame(1, 0f);
-                fade.Duration = TimeSpan.FromMilliseconds(180);
+                fade.Duration = TimeSpan.FromMilliseconds(180 * slow);
                 var batch = compositor.CreateScopedBatch(CompositionBatchTypes.Animation);
                 visual.StartAnimation("Opacity", fade);
                 batch.End();
@@ -654,6 +699,7 @@ namespace PRPR.BooruViewer.Views
             clip.RightInset = Pick(right, false);
             clip.BottomInset = Pick(bottom, false);
 
+            var duration = reverse ? TimeSpan.FromMilliseconds(CropDuration.TotalMilliseconds * _backSlow) : CropDuration;
             _cropAnimating = true;
             var batch = compositor.CreateScopedBatch(CompositionBatchTypes.Animation);
 
@@ -666,7 +712,7 @@ namespace PRPR.BooruViewer.Views
                     a.InsertKeyFrame(0, from);
                 }
                 a.InsertKeyFrame(1, to, ease);
-                a.Duration = CropDuration;
+                a.Duration = duration;
                 return a;
             }
             ScalarKeyFrameAnimation S(float from, float to)
@@ -674,7 +720,7 @@ namespace PRPR.BooruViewer.Views
                 var a = compositor.CreateScalarKeyFrameAnimation();
                 a.InsertKeyFrame(0, from);
                 a.InsertKeyFrame(1, to, ease);
-                a.Duration = CropDuration;
+                a.Duration = duration;
                 return a;
             }
 

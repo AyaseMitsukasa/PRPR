@@ -315,9 +315,9 @@
         <!-- Temporary: go back with the new or the old closing animation, to compare them -->
         <StackPanel x:Name="BackChoice" Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Canvas.ZIndex="1"
                     HorizontalAlignment="Left" VerticalAlignment="Top" Margin="12" Visibility="Collapsed">
-            <Button x:Name="NewBackButton" Content="返回（新動畫）" Click="NewBackButton_Click" Margin="0,0,8,0"
+            <Button x:Name="NewBackButton" Content="1 返回（新動畫，半速）" Click="NewBackButton_Click" Margin="0,0,8,0"
                     Foreground="White" Background="#A0000000" BorderBrush="White" AllowFocusOnInteraction="False" IsTabStop="False"/>
-            <Button x:Name="OldBackButton" Content="返回（舊動畫）" Click="OldBackButton_Click"
+            <Button x:Name="OldBackButton" Content="2 返回（舊動畫，半速）" Click="OldBackButton_Click"
                     Foreground="White" Background="#A0000000" BorderBrush="White" AllowFocusOnInteraction="False" IsTabStop="False"/>
         </StackPanel>
 

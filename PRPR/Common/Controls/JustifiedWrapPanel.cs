@@ -624,8 +624,9 @@ namespace PRPR.Common.Controls
 
         /// <param name="currentOffset">The offset to judge from instead of the ScrollViewer's own,
         /// when a ChangeView has just been asked for and has not happened yet</param>
-        /// <param name="onlyIfOutOfSight">Leave the view alone if any part of the item shows</param>
-        public void ScrollIntoView(object item, ScrollIntoViewAlignment alignment, double? currentOffset, bool onlyIfOutOfSight)
+        /// <param name="centreIfOutOfSight">Leave the view alone if any part of the item shows, and
+        /// put it in the middle if none does</param>
+        public void ScrollIntoView(object item, ScrollIntoViewAlignment alignment, double? currentOffset, bool centreIfOutOfSight)
         {
             if (ItemsSource is IList items)
             {
@@ -645,12 +646,24 @@ namespace PRPR.Common.Controls
 
                             var offset = currentOffset ?? ParentScrollViewer.VerticalOffset;
                             var rowsHeight = GetRowsHeight();
-                            if (onlyIfOutOfSight && bottom > offset && top < offset + rowsHeight)
+                            // What really shows, in the rows' own coordinates. With an overflow margin
+                            // (ScrollViewerOverflow) the viewport is taller than the ScrollViewer: the
+                            // extra part is above it, behind the page header, and the panel's top
+                            // margin has grown by as much.
+                            var hidden = ParentScrollViewer.ActualHeight > 0 ? Math.Max(0, ParentScrollViewer.ViewportHeight - ParentScrollViewer.ActualHeight) : 0;
+                            var shownTop = offset + hidden - this.Margin.Top;
+                            var shownHeight = ParentScrollViewer.ViewportHeight - hidden;
+                            if (centreIfOutOfSight && bottom > shownTop + 3 && top < shownTop + shownHeight - 3)
                             {
                                 break;
                             }
                             PRPR.Common.Diagnostics.Event($"scroll into view index={index} row={top:0}-{bottom:0} offset={offset:0} viewport={ParentScrollViewer.ViewportHeight:0} rows={rowsHeight:0} scrollable={ParentScrollViewer.ScrollableHeight:0}");
-                            if (offset + rowsHeight < bottom)
+                            if (centreIfOutOfSight)
+                            {
+                                var middle = (top + bottom) / 2 - shownHeight / 2 - hidden + this.Margin.Top;
+                                ParentScrollViewer.ChangeView(null, Math.Max(0, middle), null, true);
+                            }
+                            else if (offset + rowsHeight < bottom)
                             {
                                 // The target is below the viewport, align the item to the button of viewport
                                 ParentScrollViewer.ChangeView(null, bottom - rowsHeight, null, true);
@@ -670,18 +683,14 @@ namespace PRPR.Common.Controls
         }
         
         /// <summary>
-        /// The height in which rows really show. With an overflow margin (ScrollViewerOverflow) the
-        /// viewport is taller than the ScrollViewer itself, 1069 against 919: the rest is drawn
-        /// outside it, behind the page header or off screen.
+        /// The height in which rows really show. An overflow margin (ScrollViewerOverflow) adds as
+        /// much to the viewport as to the panel's top margin, so it must not be taken off again:
+        /// that made it 150 too small, and a cell whose top just showed at the bottom of the
+        /// window counted as out of sight.
         /// </summary>
         private double GetRowsHeight()
         {
-            var height = ParentScrollViewer.ViewportHeight;
-            if (ParentScrollViewer.ActualHeight > 0)
-            {
-                height = Math.Min(height, ParentScrollViewer.ActualHeight);
-            }
-            return Math.Max(0, height - this.Margin.Top - this.Margin.Bottom);
+            return Math.Max(0, ParentScrollViewer.ViewportHeight - this.Margin.Top - this.Margin.Bottom);
         }
 
         private double GetPositionY(int index)

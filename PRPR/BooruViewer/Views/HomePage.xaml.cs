@@ -577,9 +577,8 @@ namespace PRPR.BooruViewer.Views
                 {
                     if (shown != null && clicked != null && shown.Id != clicked.Id)
                     {
-                        // Flipped to another picture: show its whole cell, scrolling if need be.
-                        // After a fifth of a second without luck any part of it will do.
-                        var other = LocateCell(panel, shown, misses >= 1, misses < 12);
+                        // Flipped to another picture: scroll only if nothing of its cell shows
+                        var other = LocateCell(panel, shown, misses >= 3);
                         misses = other != null && other.InSight ? 0 : misses + 1;
                         return other;
                     }
@@ -587,7 +586,7 @@ namespace PRPR.BooruViewer.Views
                     // Asked every frame when going back. Scroll to the cell only once it has been
                     // out of sight for a while: the list may still be going back to the place the
                     // user left it at, and scrolling earlier would spoil that.
-                    var place = LocateCell(panel, shown, misses >= 8, false);
+                    var place = LocateCell(panel, shown, misses >= 8);
                     misses = place != null && place.InSight ? 0 : misses + 1;
                     return place;
                 };
@@ -601,7 +600,7 @@ namespace PRPR.BooruViewer.Views
         }
 
         /// <summary>Where a list cell sits now, for the picture page's opening and closing animation.</summary>
-        private static RevealPlace LocateCell(JustifiedWrapPanel panel, Post post, bool scrollToIt, bool whole)
+        private static RevealPlace LocateCell(JustifiedWrapPanel panel, Post post, bool scrollToIt)
         {
             if (post == null)
             {
@@ -614,7 +613,7 @@ namespace PRPR.BooruViewer.Views
             {
                 // Flipped far from where the list was: bring the cell into view. The scroll asked
                 // for when the page loaded again did not happen (too early, it seems).
-                panel.ScrollIntoView(item, ScrollIntoViewAlignment.Default, null, !whole);
+                panel.ScrollIntoView(item, ScrollIntoViewAlignment.Default, null, true);
             }
             if (item == null || !(panel.ContainerFromItem(item) is ContentControl cell) || cell.ActualWidth <= 0)
             {
@@ -660,7 +659,7 @@ namespace PRPR.BooruViewer.Views
                 Full = full,
                 Tile = visibleRect.IsEmpty ? inner : visibleRect,
                 Cell = inner,
-                InSight = !visibleRect.IsEmpty && visibleRect.Height > (whole ? inner.Height - 8 : 1),
+                InSight = !visibleRect.IsEmpty && visibleRect.Height > 1,
                 Element = cell,
                 Scroller = view,
                 ScrollOffset = view?.VerticalOffset ?? 0,
