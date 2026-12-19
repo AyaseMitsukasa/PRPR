@@ -24,6 +24,9 @@ namespace PRPR.BooruViewer.Views
         /// <summary>The part that shows: the cell (within the list's view) or the tile, in window coordinates.</summary>
         public Rect Tile;
 
+        /// <summary>The whole cell, also what is outside the list's view. Empty: the same as Tile.</summary>
+        public Rect Cell = Rect.Empty;
+
         /// <summary>Where the whole picture sits: the cell, or the whole picture behind a cropped tile.</summary>
         public Rect Full;
 
@@ -613,7 +616,10 @@ namespace PRPR.BooruViewer.Views
             }
 
             var full = place.Full;
-            var tile = place.Tile;
+            // On the way back the list may scroll while the copy flies or just after: the copy has
+            // to be the whole cell, or the part that was out of view scrolls in black. The window
+            // and the header's edge (SlipUnderHeader) cut off what must not show.
+            var tile = reverse && !place.Cell.IsEmpty ? place.Cell : place.Tile;
             var k = (float)(full.Width / f.Width);
             var scaled = new Vector3(k, k, 1);
             var moved = new Vector3((float)(full.X - f.X), (float)(full.Y - f.Y), 0);

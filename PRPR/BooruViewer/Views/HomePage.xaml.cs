@@ -659,6 +659,7 @@ namespace PRPR.BooruViewer.Views
             {
                 Full = full,
                 Tile = visibleRect.IsEmpty ? inner : visibleRect,
+                Cell = inner,
                 InSight = !visibleRect.IsEmpty && visibleRect.Height > (whole ? inner.Height - 8 : 1),
                 Element = cell,
                 Scroller = view,
