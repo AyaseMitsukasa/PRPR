@@ -125,6 +125,10 @@ namespace PRPR.BooruViewer.Views
                 return false;
             }
             _cropRevealPending = false;
+            if (PRPR.Common.Diagnostics.Original("open"))
+            {
+                return false;
+            }
 
             RevealPlace place;
             try
@@ -221,6 +225,10 @@ namespace PRPR.BooruViewer.Views
             {
                 return true;
             }
+            if (PRPR.Common.Diagnostics.Original("close"))
+            {
+                return false;
+            }
             var post = ImagesViewModel?.SelectedImageViewModel?.Post;
             if (_cropReveal == null || !this.Frame.CanGoBack || FlipView.SelectedIndex < 0 || post == null)
             {
@@ -238,6 +246,10 @@ namespace PRPR.BooruViewer.Views
                 }
 
                 var picture = CurrentPicture(imageGrid);
+                if (PRPR.Common.Diagnostics.Off("bigcopy"))
+                {
+                    picture = _cropReveal.Opened?.Picture ?? picture;
+                }
                 var box = BoundsInWindow(imageGrid);
                 if (picture == null || box.Width <= 0 || box.Height <= 0)
                 {
@@ -267,7 +279,7 @@ namespace PRPR.BooruViewer.Views
         /// <returns>Call it to stop following</returns>
         private static Action FollowScroll(Popup overlay, RevealPlace place)
         {
-            if (place.Scroller == null || !((overlay.Child as Canvas)?.Children.FirstOrDefault() is UIElement layer))
+            if (PRPR.Common.Diagnostics.Off("follow") || place.Scroller == null || !((overlay.Child as Canvas)?.Children.FirstOrDefault() is UIElement layer))
             {
                 return () => { };
             }
@@ -315,7 +327,7 @@ namespace PRPR.BooruViewer.Views
         /// </summary>
         private static void SlipUnderHeader(Popup overlay, RevealPlace place)
         {
-            if (place.ViewTop <= 0 || !(overlay.Child is Canvas frame))
+            if (PRPR.Common.Diagnostics.Off("slip") || place.ViewTop <= 0 || !(overlay.Child is Canvas frame))
             {
                 return;
             }
@@ -356,8 +368,15 @@ namespace PRPR.BooruViewer.Views
                         return;
                     }
 
+                    if (PRPR.Common.Diagnostics.Off("fly"))
+                    {
+                        _cropAnimating = false;
+                        CloseOverlay(overlay);
+                        return;
+                    }
+
                     // The cell shows black until the copy has landed on it
-                    if (place.Element != null)
+                    if (place.Element != null && !PRPR.Common.Diagnostics.Off("hide"))
                     {
                         place.Element.Opacity = 0;
                     }

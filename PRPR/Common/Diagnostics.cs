@@ -29,6 +29,10 @@ namespace PRPR.Common
     ///                             do that one part of the list page as upstream did: thumbnails bound to their address;
     ///                             3 screens of cells instead of 4; rows of one height; loading more later and less;
     ///                             the search bar's own acrylic; no animation of our own between list and picture
+    ///   open, close = original    only the opening or only the closing half of that animation not ours
+    ///   bigcopy, follow, slip, fly, hide = off
+    ///                             the closing half without: the full size picture on the copy; moving with the list; going
+    ///                             under the header; the flight itself; blacking out the cell
     ///   like=original             all of those at once, and thumb=preview; name=ours takes one out again
     ///   wheel=native|smooth       ScrollViewer's own wheel animation, or ours (default native; ours is kept for comparison)
     /// </summary>
@@ -68,6 +72,9 @@ namespace PRPR.Common
 
         /// <summary>Whether to do this part of the list page as upstream did, to find what makes the scrolling jumpy.</summary>
         public static bool Original(string part) => Get(part, Get("like", "ours")) == "original";
+
+        /// <summary>Whether a piece of the animation between list and picture is switched off, for the same search.</summary>
+        public static bool Off(string part) => Get(part, "on") == "off";
 
         public static bool SmoothWheel => Get("wheel", "native") == "smooth";
 
