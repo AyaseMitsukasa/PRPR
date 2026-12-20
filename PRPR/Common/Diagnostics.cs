@@ -33,6 +33,8 @@ namespace PRPR.Common
     ///   bigcopy, follow, slip, fly, hide = off
     ///                             the closing half without: the full size picture on the copy; moving with the list; going
     ///                             under the header; the flight itself; blacking out the cell
+    ///   popup = off               no closing animation at all
+    ///   glowcell, openfly = off   the opening half without: the glow from the cell's picture; the flight
     ///   like=original             all of those at once, and thumb=preview; name=ours takes one out again
     ///   wheel=native|smooth       ScrollViewer's own wheel animation, or ours (default native; ours is kept for comparison)
     /// </summary>

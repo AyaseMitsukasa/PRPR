@@ -145,8 +145,15 @@ namespace PRPR.BooruViewer.Views
                 return false;
             }
             _cropReveal.Opened = place;
-            ShowGlowFromCell((imageGrid.DataContext as ViewModels.ImageViewModel)?.Post, place.Picture);
-            NudgeGlow();
+            if (!PRPR.Common.Diagnostics.Off("glowcell"))
+            {
+                ShowGlowFromCell((imageGrid.DataContext as ViewModels.ImageViewModel)?.Post, place.Picture);
+                NudgeGlow();
+            }
+            if (PRPR.Common.Diagnostics.Off("openfly"))
+            {
+                return true;
+            }
 
             imageGrid.Opacity = 0;
             RunWhenLaidOut(scrollViewer, imageGrid, laidOut =>
@@ -254,6 +261,14 @@ namespace PRPR.BooruViewer.Views
                 if (picture == null || box.Width <= 0 || box.Height <= 0)
                 {
                     return false;
+                }
+
+                if (PRPR.Common.Diagnostics.Off("popup"))
+                {
+                    BackInterceptor.Handler = null;
+                    _cropBackUsed = true;
+                    this.Frame.GoBack();
+                    return true;
                 }
 
                 // The copy covers the picture before the page changes, then the list page comes
