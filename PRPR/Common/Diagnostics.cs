@@ -35,6 +35,9 @@ namespace PRPR.Common
     ///                             under the header; the flight itself; blacking out the cell
     ///   popup = off               no closing animation at all
     ///   glowcell, openfly = off   the opening half without: the glow from the cell's picture; the flight
+    ///   openfade, openhide, openanim, openclip, openshare, openleave = off
+    ///                             the flight without: fading out at the end; hiding the page's own picture; moving; the clip;
+    ///                             sharing the cell's bitmap; leaving its animations and clip behind when it is removed
     ///   like=original             all of those at once, and thumb=preview; name=ours takes one out again
     ///   wheel=native|smooth       ScrollViewer's own wheel animation, or ours (default native; ours is kept for comparison)
     /// </summary>

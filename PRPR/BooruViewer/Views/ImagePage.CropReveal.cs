@@ -155,7 +155,10 @@ namespace PRPR.BooruViewer.Views
                 return true;
             }
 
-            imageGrid.Opacity = 0;
+            if (!PRPR.Common.Diagnostics.Off("openhide"))
+            {
+                imageGrid.Opacity = 0;
+            }
             RunWhenLaidOut(scrollViewer, imageGrid, laidOut =>
             {
                 var box = BoundsInWindow(imageGrid);
@@ -172,23 +175,45 @@ namespace PRPR.BooruViewer.Views
                 // It flies in the page's own layer under the buttons: in a popup it covered them
                 // on its way, and they showed, vanished and showed again
                 RemoveOpenCopy(_openCopy);
+                if (PRPR.Common.Diagnostics.Off("openshare") && (imageGrid.DataContext as ViewModels.ImageViewModel)?.Post is Models.Post p)
+                {
+                    picture = new BitmapImage(new Uri(p.BrowseThumbnailUrl));
+                }
                 var overlayImage = CreateCopy(picture, box);
                 var origin = RevealLayer.TransformToVisual(Window.Current.Content).TransformPoint(new Point(0, 0));
                 Canvas.SetLeft(overlayImage, box.X - origin.X);
                 Canvas.SetTop(overlayImage, box.Y - origin.Y);
                 RevealLayer.Children.Add(overlayImage);
                 _openCopy = overlayImage;
-                PlayCrop(overlayImage, place, false, () =>
+                Action arrived = () =>
                 {
                     WhenPreviewReady(imageGrid, () =>
                     {
+                        if (PRPR.Common.Diagnostics.Off("openfade"))
+                        {
+                            imageGrid.Opacity = 1;
+                            RemoveOpenCopy(overlayImage);
+                            return;
+                        }
                         // The copy is the cell's picture (decoded at the cell's size): fade it
                         // out over the page's own sharper picture instead of swapping at once,
                         // which looked like a twitch
                         imageGrid.Opacity = 1;
                         FadeOut(overlayImage, () => RemoveOpenCopy(overlayImage));
                     });
-                }, box, overlayImage);
+                };
+                if (PRPR.Common.Diagnostics.Off("openanim"))
+                {
+                    var timer = new DispatcherTimer() { Interval = CropDuration };
+                    timer.Tick += (s, e) =>
+                    {
+                        timer.Stop();
+                        arrived();
+                    };
+                    timer.Start();
+                    return;
+                }
+                PlayCrop(overlayImage, place, false, arrived, box, overlayImage);
             });
             return true;
         }
@@ -468,6 +493,16 @@ namespace PRPR.BooruViewer.Views
         {
             if (copy != null)
             {
+                if (PRPR.Common.Diagnostics.Off("openleave"))
+                {
+                    // Leave nothing behind: no animation, clip or picture on the copy
+                    var visual = ElementCompositionPreview.GetElementVisual(copy);
+                    visual.StopAnimation("Scale");
+                    visual.StopAnimation("Translation");
+                    visual.StopAnimation("Opacity");
+                    visual.Clip = null;
+                    copy.Source = null;
+                }
                 RevealLayer.Children.Remove(copy);
             }
             if (_openCopy == copy)
@@ -596,7 +631,7 @@ namespace PRPR.BooruViewer.Views
             var visual = ElementCompositionPreview.GetElementVisual(target);
             var compositor = visual.Compositor;
             var clip = compositor.CreateInsetClip();
-            visual.Clip = clip;
+            visual.Clip = !reverse && PRPR.Common.Diagnostics.Off("openclip") ? null : clip;
             visual.CenterPoint = Vector3.Zero;
 
             var ease = CropEase(compositor);
