@@ -511,6 +511,31 @@ namespace PRPR.Common.Controls
                 FirstKeep = LastKeep = -1;
             }
 
+            // diag.txt lazy=on: leave the cells alone while there are still enough of them past both
+            // ends of the view, so that the first notches of a scroll add none
+            if (PRPR.Common.Diagnostics.LazyCells && !layoutChanged && rows.Count > 0 && oldFirst >= 0 && oldLast >= 0)
+            {
+                var needFirst = rows.First().StartIndex;
+                var needLast = rows.First().EndIndex;
+                foreach (var row in rows)
+                {
+                    if (row.Top + row.Height < visibleTop - 0.5 * visibleHeight)
+                    {
+                        needFirst = row.EndIndex;
+                    }
+                    if (row.Top <= visibleTop + 1.5 * visibleHeight)
+                    {
+                        needLast = row.EndIndex;
+                    }
+                }
+                if (oldFirst <= needFirst && oldLast >= needLast)
+                {
+                    FirstActive = oldFirst;
+                    LastActive = oldLast;
+                    return false;
+                }
+            }
+
             return oldFirst != FirstActive || oldLast != LastActive;
         }
 

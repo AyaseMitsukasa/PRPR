@@ -39,6 +39,7 @@ namespace PRPR.Common
     ///                             the flight without: fading out at the end; hiding the page's own picture; moving; the clip;
     ///                             sharing the cell's bitmap; leaving its animations and clip behind when it is removed
     ///   like=original             all of those at once, and thumb=preview; name=ours takes one out again
+    ///   lazy=off|on               add list cells only when fewer than half a screen of them is left past the view (default off)
     ///   wheel=native|smooth       ScrollViewer's own wheel animation, or ours (default native; ours is kept for comparison)
     /// </summary>
     public static class Diagnostics
@@ -84,6 +85,8 @@ namespace PRPR.Common
         public static bool SmoothWheel => Get("wheel", "native") == "smooth";
 
         public static bool KeepExtraScreen => Get("keep", "off") == "on";
+
+        public static bool LazyCells => Get("lazy", "off") == "on";
 
         public static bool LeakFix => Get("leakfix", "on") != "off";
 
