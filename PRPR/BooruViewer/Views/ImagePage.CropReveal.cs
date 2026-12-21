@@ -79,6 +79,34 @@ namespace PRPR.BooruViewer.Views
         bool _cropAnimating = false;
         bool _cropBackUsed = false;
         Image _openCopy = null;
+
+        // The picture box hidden while the copy flies in
+        FrameworkElement _openGrid = null;
+
+        // The opening flight, to know where the copy is when the user goes back during it
+        OpenFlight _openFlight = null;
+
+        // Counts flights, so one that was cut short does not end the next one
+        int _cropRun = 0;
+
+        sealed class OpenFlight
+        {
+            public System.Diagnostics.Stopwatch Watch;
+            public Rect Box;
+            public float Scale;
+            public Vector3 Moved;
+            public Thickness Insets;
+
+            /// <summary>Where the copy is now, and how much of each side is cut off, in window units.</summary>
+            public Rect Now(out Thickness cut)
+            {
+                var p = CropProgress(Watch.Elapsed.TotalMilliseconds / CropDuration.TotalMilliseconds);
+                var scale = Scale + (1 - Scale) * p;
+                var c = (1 - p) * scale;
+                cut = new Thickness(Insets.Left * c, Insets.Top * c, Insets.Right * c, Insets.Bottom * c);
+                return new Rect(Box.X + Moved.X * (1 - p), Box.Y + Moved.Y * (1 - p), Box.Width * scale, Box.Height * scale);
+            }
+        }
         static readonly TimeSpan CropDuration = TimeSpan.FromMilliseconds(380);
 
         private void CropReveal_OnNavigatedTo(NavigationEventArgs e)
@@ -110,7 +138,15 @@ namespace PRPR.BooruViewer.Views
         private void CropReveal_OnNavigatedFrom(NavigationEventArgs e)
         {
             BackInterceptor.Handler = null;
+            // The opening may be cut short: nothing of it goes on, and the box is not left hidden
+            _layoutWaitToken = null;
+            _openFlight = null;
             RemoveOpenCopy(_openCopy);
+            if (_openGrid != null)
+            {
+                _openGrid.Opacity = 1;
+                _openGrid = null;
+            }
             if (e.NavigationMode == NavigationMode.Back)
             {
                 CropReveals.Remove(this.Frame.BackStackDepth + 1);
@@ -157,6 +193,11 @@ namespace PRPR.BooruViewer.Views
 
             if (!PRPR.Common.Diagnostics.Off("openhide"))
             {
+                if (_openGrid != null)
+                {
+                    _openGrid.Opacity = 1;
+                }
+                _openGrid = imageGrid;
                 imageGrid.Opacity = 0;
             }
             RunWhenLaidOut(scrollViewer, imageGrid, laidOut =>
@@ -189,6 +230,11 @@ namespace PRPR.BooruViewer.Views
                 {
                     WhenPreviewReady(imageGrid, () =>
                     {
+                        if (_openCopy != overlayImage)
+                        {
+                            // The user went back meanwhile
+                            return;
+                        }
                         if (PRPR.Common.Diagnostics.Off("openfade"))
                         {
                             imageGrid.Opacity = 1;
@@ -253,10 +299,6 @@ namespace PRPR.BooruViewer.Views
 
         private bool TryCropBack()
         {
-            if (_cropAnimating)
-            {
-                return true;
-            }
             if (PRPR.Common.Diagnostics.Original("close"))
             {
                 return false;
@@ -277,15 +319,33 @@ namespace PRPR.BooruViewer.Views
                     return false;
                 }
 
+                // Only a picture that has loaded: before that, what the cell shows
+                var flipped = FlipView.SelectedIndex != indexFromLastPage;
                 var picture = CurrentPicture(imageGrid);
+                if (!(picture is BitmapImage loaded && loaded.PixelWidth > 0))
+                {
+                    picture = _openCopy?.Source ?? (flipped ? null : _cropReveal.Opened?.Picture);
+                }
                 if (PRPR.Common.Diagnostics.Off("bigcopy"))
                 {
                     picture = _cropReveal.Opened?.Picture ?? picture;
                 }
                 var box = BoundsInWindow(imageGrid);
-                if (picture == null || box.Width <= 0 || box.Height <= 0)
+                var cut = new Thickness(0);
+                if (_openCopy != null && _openFlight != null && _openFlight.Watch.Elapsed < CropDuration)
                 {
-                    return false;
+                    // Still flying in: turn round from where the copy is
+                    picture = _openCopy.Source;
+                    box = _openFlight.Now(out cut);
+                    PRPR.Common.Diagnostics.Event($"crop back while opening at {_openFlight.Watch.ElapsedMilliseconds}ms {box}");
+                }
+                if (picture == null || box.Width <= 0 || box.Height <= 0 || (_openCopy == null && imageGrid.Opacity < 0.5))
+                {
+                    // Nothing shows yet that could fly back: just go back
+                    BackInterceptor.Handler = null;
+                    _cropBackUsed = true;
+                    this.Frame.GoBack();
+                    return true;
                 }
 
                 if (PRPR.Common.Diagnostics.Off("popup"))
@@ -299,13 +359,14 @@ namespace PRPR.BooruViewer.Views
                 // The copy covers the picture before the page changes, then the list page comes
                 // back underneath and the copy flies into its cell
                 var overlay = ShowOverlay(picture, box, out var overlayImage);
+                CutOff(overlayImage, cut);
                 var reveal = _cropReveal;
-                var flipped = FlipView.SelectedIndex != indexFromLastPage;
+                _cropRun++;
                 _cropAnimating = true;
                 BackInterceptor.Handler = null;
                 _cropBackUsed = true;
                 this.Frame.GoBack();
-                FlyBack(reveal, post, overlay, overlayImage, box, flipped);
+                FlyBack(reveal, post, overlay, overlayImage, box, cut, flipped);
                 return true;
             }
             catch (Exception)
@@ -386,7 +447,32 @@ namespace PRPR.BooruViewer.Views
         private static CompositionEasingFunction CropEase(Compositor compositor) =>
             compositor.CreateCubicBezierEasingFunction(new Vector2(0.1f, 0.9f), new Vector2(0.2f, 1f));
 
-        private void FlyBack(CropReveal reveal, Models.Post post, Popup overlay, Image overlayImage, Rect box, bool flipped)
+        /// <summary>How far the flight is (0 to 1) after this part of its time: the curve of CropEase.</summary>
+        private static float CropProgress(double time)
+        {
+            if (time <= 0) return 0;
+            if (time >= 1) return 1;
+            double Curve(double a, double b, double u) => 3 * (1 - u) * (1 - u) * u * a + 3 * (1 - u) * u * u * b + u * u * u;
+            double low = 0, high = 1;
+            for (var i = 0; i < 20; i++)
+            {
+                var middle = (low + high) / 2;
+                if (Curve(0.1, 0.2, middle) < time) low = middle; else high = middle;
+            }
+            return (float)Curve(0.9, 1, low);
+        }
+
+        private static void CutOff(UIElement element, Thickness cut)
+        {
+            if (cut == new Thickness(0))
+            {
+                return;
+            }
+            var visual = ElementCompositionPreview.GetElementVisual(element);
+            visual.Clip = visual.Compositor.CreateInsetClip((float)cut.Left, (float)cut.Top, (float)cut.Right, (float)cut.Bottom);
+        }
+
+        private void FlyBack(CropReveal reveal, Models.Post post, Popup overlay, Image overlayImage, Rect box, Thickness cut, bool flipped)
         {
             try
             {
@@ -435,7 +521,7 @@ namespace PRPR.BooruViewer.Views
                             stopFollowing();
                             CloseOverlay(overlay);
                         });
-                    }, box, overlayImage);
+                    }, box, overlayImage, cut);
                 });
             }
             catch (Exception)
@@ -599,8 +685,9 @@ namespace PRPR.BooruViewer.Views
 
         /// <param name="box">Where the animated element sits, if it is not laid out yet</param>
         /// <param name="animateOn">The element to move, if not the box's inner grid</param>
+        /// <param name="cut">What is cut off the open picture already, when it had not opened fully</param>
         private void PlayCrop(FrameworkElement imageGrid, RevealPlace place, bool reverse, Action done,
-            Rect? box = null, FrameworkElement animateOn = null)
+            Rect? box = null, FrameworkElement animateOn = null, Thickness cut = default(Thickness))
         {
             var f = box ?? BoundsInWindow(imageGrid);
             if (f.IsEmpty || f.Width <= 0 || f.Height <= 0)
@@ -637,16 +724,28 @@ namespace PRPR.BooruViewer.Views
             var ease = CropEase(compositor);
 
             Vector3 Pick3(Vector3 open, Vector3 shown, bool end) => (end ^ reverse) ? shown : open;
-            float Pick(float open, bool end) => (end ^ reverse) ? 0f : open;
+            float Pick(float open, bool end, double openCut) => (end ^ reverse) ? (float)openCut : open;
 
             visual.Scale = Pick3(scaled, Vector3.One, false);
             visual.Properties.InsertVector3("Translation", Pick3(moved, Vector3.Zero, false));
-            clip.LeftInset = Pick(left, false);
-            clip.TopInset = Pick(top, false);
-            clip.RightInset = Pick(right, false);
-            clip.BottomInset = Pick(bottom, false);
+            clip.LeftInset = Pick(left, false, cut.Left);
+            clip.TopInset = Pick(top, false, cut.Top);
+            clip.RightInset = Pick(right, false, cut.Right);
+            clip.BottomInset = Pick(bottom, false, cut.Bottom);
 
             _cropAnimating = true;
+            var run = ++_cropRun;
+            if (!reverse && animateOn != null)
+            {
+                _openFlight = new OpenFlight()
+                {
+                    Watch = System.Diagnostics.Stopwatch.StartNew(),
+                    Box = f,
+                    Scale = k,
+                    Moved = moved,
+                    Insets = new Thickness(left, top, right, bottom)
+                };
+            }
             var batch = compositor.CreateScopedBatch(CompositionBatchTypes.Animation);
 
             Vector3KeyFrameAnimation V(Vector3 from, Vector3 to)
@@ -668,14 +767,17 @@ namespace PRPR.BooruViewer.Views
 
             visual.StartAnimation("Scale", V(Pick3(scaled, Vector3.One, false), Pick3(scaled, Vector3.One, true)));
             visual.StartAnimation("Translation", V(Pick3(moved, Vector3.Zero, false), Pick3(moved, Vector3.Zero, true)));
-            clip.StartAnimation("LeftInset", S(Pick(left, false), Pick(left, true)));
-            clip.StartAnimation("TopInset", S(Pick(top, false), Pick(top, true)));
-            clip.StartAnimation("RightInset", S(Pick(right, false), Pick(right, true)));
-            clip.StartAnimation("BottomInset", S(Pick(bottom, false), Pick(bottom, true)));
+            clip.StartAnimation("LeftInset", S(Pick(left, false, cut.Left), Pick(left, true, cut.Left)));
+            clip.StartAnimation("TopInset", S(Pick(top, false, cut.Top), Pick(top, true, cut.Top)));
+            clip.StartAnimation("RightInset", S(Pick(right, false, cut.Right), Pick(right, true, cut.Right)));
+            clip.StartAnimation("BottomInset", S(Pick(bottom, false, cut.Bottom), Pick(bottom, true, cut.Bottom)));
             batch.End();
             batch.Completed += (s, e) =>
             {
-                _cropAnimating = false;
+                if (run == _cropRun)
+                {
+                    _cropAnimating = false;
+                }
                 if (!reverse && animateOn == null)
                 {
                     ResetCrop(imageGrid);
