@@ -276,12 +276,12 @@ namespace PRPR.Common
                 properties.IsMiddleButtonPressed) return;
 
             // If back or foward are pressed (but not both) navigate appropriately
+            // (going back is AppShell's, on every page: doing it here too would go back twice)
             bool backPressed = properties.IsXButton1Pressed;
             bool forwardPressed = properties.IsXButton2Pressed;
             if (backPressed ^ forwardPressed)
             {
                 e.Handled = true;
-                if (backPressed) this.GoBackCommand.Execute(null);
                 if (forwardPressed) this.GoForwardCommand.Execute(null);
             }
         }

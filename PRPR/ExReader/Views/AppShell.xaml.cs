@@ -64,6 +64,7 @@ namespace PRPR.ExReader.Views
             // Register a handler for BackRequested events and set the
             // visibility of the Back button
             SystemNavigationManager.GetForCurrentView().BackRequested += OnBackRequested;
+            Window.Current.CoreWindow.PointerPressed += CoreWindow_PointerPressed;
             
             this.CustomTitleBar.BackButtonVisibility =
                 AppFrame.CanGoBack ?
@@ -91,12 +92,49 @@ namespace PRPR.ExReader.Views
 
         public void OnBackRequested(object sender, BackRequestedEventArgs e)
         {
-            if (AppFrame.CanGoBack)
+            if (GoBack())
             {
                 e.Handled = true;
-                if (PRPR.Common.BackInterceptor.TryIntercept()) return;
+            }
+        }
+
+        /// <summary>
+        /// The mouse's back button does what the back button in the title bar does. NavigationHelper
+        /// was meant to, but only listens when its page fills the window, which it never does
+        /// below the title bar.
+        /// </summary>
+        private void CoreWindow_PointerPressed(CoreWindow sender, PointerEventArgs e)
+        {
+            var properties = e.CurrentPoint.Properties;
+            if (!properties.IsXButton1Pressed || properties.IsXButton2Pressed ||
+                properties.IsLeftButtonPressed || properties.IsRightButtonPressed || properties.IsMiddleButtonPressed)
+            {
+                return;
+            }
+
+            // The title bar's button cannot be reached behind a dialog either
+            if (VisualTreeHelper.GetOpenPopups(Window.Current).Any(o => o.Child is ContentDialog))
+            {
+                return;
+            }
+
+            if (GoBack())
+            {
+                e.Handled = true;
+            }
+        }
+
+        private bool GoBack()
+        {
+            if (!AppFrame.CanGoBack)
+            {
+                return false;
+            }
+            if (!PRPR.Common.BackInterceptor.TryIntercept())
+            {
                 AppFrame.GoBack();
             }
+            return true;
         }
 
 

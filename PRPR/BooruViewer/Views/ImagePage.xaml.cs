@@ -851,6 +851,7 @@ namespace PRPR.BooruViewer.Views
             }
             ScheduleAutoJpeg();
             FlipView.UpdateLayout();
+            ResetZoom(e);
             if (FlipView.SelectedIndex == indexFromLastPage && readyForConnectedAnimation)
             {
                 HandleConnectedAnimation();
@@ -866,6 +867,44 @@ namespace PRPR.BooruViewer.Views
                 tasks.Add(ImagesViewModel.SelectedImageViewModel.UpdateIsFavorited());
                 tasks.Add(ImagesViewModel.SelectedImageViewModel.UpdateComments());
                 //await Task.WhenAll(tasks);
+            }
+        }
+
+        /// <summary>
+        /// Every picture starts unzoomed when the user flips to it. The flip view keeps the
+        /// neighbours of the picture on screen, so one that was left zoomed in came back zoomed
+        /// in: its data context never changed, which was the only thing that reset it.
+        /// </summary>
+        private async void ResetZoom(SelectionChangedEventArgs e)
+        {
+            // Zoomed when it was left, and back before the reset below: it is only sliding in
+            foreach (var item in e.AddedItems)
+            {
+                ResetZoom(item);
+            }
+
+            // The one just left, once it has slid out of sight
+            var left = e.RemovedItems.ToList();
+            if (left.Count == 0)
+            {
+                return;
+            }
+            await Task.Delay(500);
+            foreach (var item in left)
+            {
+                if (FlipView.SelectedItem != item)
+                {
+                    ResetZoom(item);
+                }
+            }
+        }
+
+        private void ResetZoom(object item)
+        {
+            var container = FlipView.ContainerFromItem(item) as FlipViewItem;
+            if ((container?.ContentTemplateRoot as Grid)?.Children[0] is ScrollViewer scrollViewer && scrollViewer.ZoomFactor != 1)
+            {
+                scrollViewer.ChangeView(0, 0, 1, true);
             }
         }
 
