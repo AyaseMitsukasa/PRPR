@@ -47,8 +47,25 @@ namespace PRPR.Common.Controls
             }
         }
 
+        // Whether the last press on a cell was one of the mouse's side buttons
+        private bool _sideButtonPress = false;
+
+        private void Container_PointerPressed(object sender, PointerRoutedEventArgs e)
+        {
+            var properties = e.GetCurrentPoint(null).Properties;
+            _sideButtonPress = properties.IsXButton1Pressed || properties.IsXButton2Pressed;
+        }
+
         private void Container_Tapped(object sender, Windows.UI.Xaml.Input.TappedRoutedEventArgs e)
         {
+            // Tapped comes for the side buttons too, and does not say which button it was:
+            // going back opened the picture under the pointer
+            if (_sideButtonPress)
+            {
+                e.Handled = true;
+                return;
+            }
+
             if (this.ItemClick != null)
             {
                 this.ItemClick(this, new ItemClickEventArgs((sender as ContentControl).Content));

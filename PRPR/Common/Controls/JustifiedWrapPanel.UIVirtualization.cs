@@ -29,6 +29,7 @@ namespace PRPR.Common.Controls
                 VerticalContentAlignment = VerticalAlignment.Stretch
             };
 
+            container.AddHandler(UIElement.PointerPressedEvent, new Windows.UI.Xaml.Input.PointerEventHandler(Container_PointerPressed), true);
             container.Tapped += Container_Tapped;
             container.KeyUp += Container_KeyUp;
 
