@@ -40,6 +40,8 @@ namespace PRPR.Common
     ///                             sharing the cell's bitmap; leaving its animations and clip behind when it is removed
     ///   like=original             all of those at once, and thumb=preview; name=ours takes one out again
     ///   lazy=on|off               add list cells only when fewer than half a screen of them is left past the view (default on)
+    ///   thumbsize=cell|full       decode list thumbnails at the size of their cell, or at the file's own size (default cell)
+    ///   thumbpin=on|off           keep their decoded pixels in memory, or let XAML drop them with the page (default on)
     ///   wheel=native|smooth       ScrollViewer's own wheel animation, or ours (default native; ours is kept for comparison)
     /// </summary>
     public static class Diagnostics
@@ -87,6 +89,10 @@ namespace PRPR.Common
         public static bool KeepExtraScreen => Get("keep", "off") == "on";
 
         public static bool LazyCells => Get("lazy", "on") != "off";
+
+        public static bool ThumbnailCellSize => Get("thumbsize", "cell") != "full";
+
+        public static bool ThumbnailPinned => Get("thumbpin", "on") != "off";
 
         public static bool LeakFix => Get("leakfix", "on") != "off";
 

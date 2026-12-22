@@ -177,7 +177,23 @@ namespace PRPR.BooruViewer.Controls
             image.SetValue(LoadKeyProperty, key);
             try
             {
-                var source = await PinnedImage.LoadAsync(url, height);
+                var decodeHeight = PRPR.Common.Diagnostics.ThumbnailCellSize ? height : 0;
+                if (!PRPR.Common.Diagnostics.ThumbnailPinned)
+                {
+                    // diag.txt thumbpin=off: the same size, but XAML downloads, decodes and drops it
+                    var bitmap = new BitmapImage();
+                    if (decodeHeight > 0)
+                    {
+                        bitmap.DecodePixelType = DecodePixelType.Physical;
+                        bitmap.DecodePixelHeight = decodeHeight;
+                    }
+                    bitmap.UriSource = new Uri(url);
+                    image.Source = bitmap;
+                    image.SetValue(LoadedHeightProperty, height);
+                    return;
+                }
+
+                var source = await PinnedImage.LoadAsync(url, decodeHeight);
                 if (GetPost(image) == post && (image.GetValue(LoadKeyProperty) as string) == key)
                 {
                     image.Source = source;
