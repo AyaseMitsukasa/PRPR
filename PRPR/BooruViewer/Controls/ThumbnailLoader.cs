@@ -1,9 +1,12 @@
 using PRPR.BooruViewer.Models;
+using PRPR.Common.Controls;
 using System;
 using Windows.Graphics.Display;
 using Windows.UI.Core;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
+using Windows.UI.Xaml.Controls.Primitives;
+using Windows.UI.Xaml.Media;
 using Windows.UI.Xaml.Media.Imaging;
 
 namespace PRPR.BooruViewer.Controls
@@ -193,7 +196,17 @@ namespace PRPR.BooruViewer.Controls
                     return;
                 }
 
-                var source = await PinnedImage.LoadAsync(url, decodeHeight);
+                var source = await PinnedImage.LoadAsync(url, decodeHeight,
+                    PRPR.Common.Diagnostics.ThumbnailQueueAll ? (Func<double>)null : () => GetDistance(image, post, key));
+                if (source == null)
+                {
+                    // Scrolled past before its turn: forget it, so that it loads if the cell ever comes back
+                    if ((image.GetValue(LoadKeyProperty) as string) == key)
+                    {
+                        image.SetValue(LoadKeyProperty, null);
+                    }
+                    return;
+                }
                 if (GetPost(image) == post && (image.GetValue(LoadKeyProperty) as string) == key)
                 {
                     image.Source = source;
@@ -209,6 +222,41 @@ namespace PRPR.BooruViewer.Controls
                     ShowFullSize(image);
                 }
             }
+        }
+
+        // How far the cell is from the view, in view pixels; infinity when it has left the list or shows another post
+        private static double GetDistance(Image image, Post post, string key)
+        {
+            if (GetPost(image) != post || (image.GetValue(LoadKeyProperty) as string) != key)
+            {
+                return double.PositiveInfinity;
+            }
+
+            // A cell that was scrolled past is taken out of the panel
+            DependencyObject cell = image;
+            var parent = VisualTreeHelper.GetParent(cell);
+            while (parent != null && !(parent is JustifiedWrapPanel))
+            {
+                cell = parent;
+                parent = VisualTreeHelper.GetParent(cell);
+            }
+            if (parent == null)
+            {
+                return double.PositiveInfinity;
+            }
+
+            var view = parent;
+            while (view != null && !(view is ScrollViewer))
+            {
+                view = VisualTreeHelper.GetParent(view);
+            }
+            if (!(view is ScrollViewer viewer) || !(cell is FrameworkElement element))
+            {
+                return 0;
+            }
+
+            var slot = LayoutInformation.GetLayoutSlot(element);
+            return Math.Max(0, Math.Max(viewer.VerticalOffset - slot.Bottom, slot.Top - viewer.VerticalOffset - viewer.ViewportHeight));
         }
 
         private static void ShowFullSize(Image image)

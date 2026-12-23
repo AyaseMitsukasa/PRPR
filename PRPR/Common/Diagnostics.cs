@@ -42,6 +42,7 @@ namespace PRPR.Common
     ///   lazy=on|off               add list cells only when fewer than half a screen of them is left past the view (default on)
     ///   thumbsize=cell|full       decode list thumbnails at the size of their cell, or at the file's own size (default cell)
     ///   thumbpin=on|off           keep their decoded pixels in memory, or let XAML drop them with the page (default on)
+    ///   thumbqueue=near|all       load the nearest cells first and skip those scrolled past, or all of them in order (default near)
     ///   wheel=native|smooth       ScrollViewer's own wheel animation, or ours (default native; ours is kept for comparison)
     /// </summary>
     public static class Diagnostics
@@ -93,6 +94,8 @@ namespace PRPR.Common
         public static bool ThumbnailCellSize => Get("thumbsize", "cell") != "full";
 
         public static bool ThumbnailPinned => Get("thumbpin", "on") != "off";
+
+        public static bool ThumbnailQueueAll => Get("thumbqueue", "near") == "all";
 
         public static bool LeakFix => Get("leakfix", "on") != "off";
 

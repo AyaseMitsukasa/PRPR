@@ -1,6 +1,6 @@
 using PRPR.BooruViewer.Services;
 using System;
-using System.Threading;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using Windows.Graphics.Imaging;
 using Windows.Storage.Streams;
@@ -21,13 +21,96 @@ namespace PRPR.BooruViewer.Controls
 
         // Downloads and decodes a few at a time, so a whole screen arriving together does not
         // take all the processor at once
-        private static readonly SemaphoreSlim Gate = new SemaphoreSlim(4);
+        private const int MaxRunning = 4;
+        private static int _running;
+
+        private class Waiter
+        {
+            public Func<double> Distance;
+            public TaskCompletionSource<bool> Turn;
+        }
+
+        // Everything here runs on the UI thread, so none of this needs a lock
+        private static readonly List<Waiter> Waiting = new List<Waiter>();
+
+        // False when the picture is not wanted any more
+        private static Task<bool> WaitForTurn(Func<double> distance)
+        {
+            if (_running < MaxRunning)
+            {
+                _running++;
+                return Task.FromResult(true);
+            }
+            var waiter = new Waiter() { Distance = distance, Turn = new TaskCompletionSource<bool>() };
+            Waiting.Add(waiter);
+            return waiter.Turn.Task;
+        }
+
+        // Hands the turn to the picture nearest to the view. Cells scrolled past are dropped here:
+        // loading them all in order left the cells on the screen empty for many seconds.
+        private static void PassTurn()
+        {
+            var dropped = new List<Waiter>();
+            Waiter next = null;
+            var nearest = double.PositiveInfinity;
+            foreach (var waiter in Waiting)
+            {
+                var distance = GetDistance(waiter.Distance);
+                if (double.IsPositiveInfinity(distance))
+                {
+                    dropped.Add(waiter);
+                }
+                else if (next == null || distance < nearest)
+                {
+                    next = waiter;
+                    nearest = distance;
+                }
+            }
+
+            foreach (var waiter in dropped)
+            {
+                Waiting.Remove(waiter);
+            }
+            if (next != null)
+            {
+                Waiting.Remove(next);
+            }
+            else
+            {
+                _running--;
+            }
+
+            // Only now: these go on with other code at once, which may come back in here
+            next?.Turn.SetResult(true);
+            foreach (var waiter in dropped)
+            {
+                waiter.Turn.SetResult(false);
+            }
+        }
+
+        private static double GetDistance(Func<double> distance)
+        {
+            try
+            {
+                return distance == null ? 0 : distance();
+            }
+            catch
+            {
+                return 0;
+            }
+        }
 
         /// <param name="decodeHeight">Pixel height to decode to, or 0 for the file's own size</param>
-        public static async Task<SoftwareBitmapSource> LoadAsync(string url, int decodeHeight)
+        /// <param name="distance">How far the picture is from the view, asked again whenever there is room to load
+        /// one more: the nearest goes first; infinity = not wanted any more. Null = always wanted, first.</param>
+        /// <returns>Null if the picture was not wanted any more before it was decoded</returns>
+        public static async Task<SoftwareBitmapSource> LoadAsync(string url, int decodeHeight, Func<double> distance = null)
         {
             SoftwareBitmap bitmap;
-            await Gate.WaitAsync();
+            if (!await WaitForTurn(distance))
+            {
+                return null;
+            }
             try
             {
                 if (_client == null)
@@ -36,6 +119,10 @@ namespace PRPR.BooruViewer.Controls
                 }
 
                 var buffer = await _client.GetBufferAsync(new Uri(url));
+                if (double.IsPositiveInfinity(GetDistance(distance)))
+                {
+                    return null;
+                }
                 using (var stream = new InMemoryRandomAccessStream())
                 {
                     await stream.WriteAsync(buffer);
@@ -56,7 +143,7 @@ namespace PRPR.BooruViewer.Controls
             }
             finally
             {
-                Gate.Release();
+                PassTurn();
             }
 
             var source = new SoftwareBitmapSource();
