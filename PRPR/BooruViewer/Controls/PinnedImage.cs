@@ -21,7 +21,7 @@ namespace PRPR.BooruViewer.Controls
 
         // Downloads and decodes a few at a time, so a whole screen arriving together does not
         // take all the processor at once
-        private const int MaxRunning = 4;
+        private static readonly int MaxRunning = PRPR.Common.Diagnostics.ThumbnailLoads;
         private static int _running;
 
         private class Waiter

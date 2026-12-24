@@ -43,6 +43,7 @@ namespace PRPR.Common
     ///   thumbsize=cell|full       decode list thumbnails at the size of their cell, or at the file's own size (default cell)
     ///   thumbpin=on|off           keep their decoded pixels in memory, or let XAML drop them with the page (default on)
     ///   thumbqueue=near|all       load the nearest cells first and skip those scrolled past, or all of them in order (default near)
+    ///   thumbload=4|8|0           how many list thumbnails load at once; 0 = no limit (default 4)
     ///   wheel=native|smooth       ScrollViewer's own wheel animation, or ours (default native; ours is kept for comparison)
     /// </summary>
     public static class Diagnostics
@@ -96,6 +97,10 @@ namespace PRPR.Common
         public static bool ThumbnailPinned => Get("thumbpin", "on") != "off";
 
         public static bool ThumbnailQueueAll => Get("thumbqueue", "near") == "all";
+
+        public static int ThumbnailLoads => int.TryParse(Get("thumbload", "4"), out var loads) && loads >= 0
+            ? (loads == 0 ? int.MaxValue : loads)
+            : 4;
 
         public static bool LeakFix => Get("leakfix", "on") != "off";
 
