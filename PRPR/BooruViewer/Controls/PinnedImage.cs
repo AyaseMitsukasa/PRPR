@@ -100,11 +100,6 @@ namespace PRPR.BooruViewer.Controls
             }
         }
 
-        private static async Task<IBuffer> DownloadAsync(Uri uri)
-        {
-            return await _client.GetBufferAsync(uri);
-        }
-
         private static async Task<SoftwareBitmap> DecodeAsync(IBuffer buffer, int decodeHeight)
         {
             using (var stream = new InMemoryRandomAccessStream())
@@ -144,15 +139,12 @@ namespace PRPR.BooruViewer.Controls
                     _client = YandeClient.CreateHttpClient();
                 }
 
-                // Every step on the UI thread waits for it, and while the list spins it is late all the time
-                var offThread = PRPR.Common.Diagnostics.ThumbnailOffThread;
-                var uri = new Uri(url);
-                var buffer = offThread ? await Task.Run(() => DownloadAsync(uri)) : await DownloadAsync(uri);
+                var buffer = await _client.GetBufferAsync(new Uri(url));
                 if (double.IsPositiveInfinity(GetDistance(distance)))
                 {
                     return null;
                 }
-                bitmap = offThread ? await Task.Run(() => DecodeAsync(buffer, decodeHeight)) : await DecodeAsync(buffer, decodeHeight);
+                bitmap = await DecodeAsync(buffer, decodeHeight);
             }
             finally
             {

@@ -231,8 +231,8 @@ namespace PRPR.BooruViewer.Controls
             }
         }
 
-        // The small preview behind the picture until that is there: XAML loads it away from the UI thread
-        // and it is a few KB, so cells spinning past are not empty (diag.txt thumbfirst=off)
+        // The small preview behind the picture until that is there. A sample is some 370 KB and takes
+        // over a second to come, so a list spun fast was empty; a preview is some 17 KB (diag.txt thumbfirst=off).
         private static void ShowPreview(Image image, Post post, string url)
         {
             if (PRPR.Common.Diagnostics.ThumbnailPreviewFirst && image.Parent is Border border &&
