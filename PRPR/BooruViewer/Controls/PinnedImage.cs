@@ -100,6 +100,32 @@ namespace PRPR.BooruViewer.Controls
             }
         }
 
+        private static async Task<IBuffer> DownloadAsync(Uri uri)
+        {
+            return await _client.GetBufferAsync(uri);
+        }
+
+        private static async Task<SoftwareBitmap> DecodeAsync(IBuffer buffer, int decodeHeight)
+        {
+            using (var stream = new InMemoryRandomAccessStream())
+            {
+                await stream.WriteAsync(buffer);
+                stream.Seek(0);
+                var decoder = await BitmapDecoder.CreateAsync(stream);
+                var transform = new BitmapTransform();
+                if (decodeHeight > 0 && decodeHeight < decoder.PixelHeight)
+                {
+                    var scale = (double)decodeHeight / decoder.PixelHeight;
+                    transform.ScaledHeight = (uint)decodeHeight;
+                    transform.ScaledWidth = (uint)Math.Max(1, Math.Round(decoder.PixelWidth * scale));
+                    transform.InterpolationMode = BitmapInterpolationMode.Fant;
+                }
+                return await decoder.GetSoftwareBitmapAsync(
+                    BitmapPixelFormat.Bgra8, BitmapAlphaMode.Premultiplied, transform,
+                    ExifOrientationMode.IgnoreExifOrientation, ColorManagementMode.DoNotColorManage);
+            }
+        }
+
         /// <param name="decodeHeight">Pixel height to decode to, or 0 for the file's own size</param>
         /// <param name="distance">How far the picture is from the view, asked again whenever there is room to load
         /// one more: the nearest goes first; infinity = not wanted any more. Null = always wanted, first.</param>
@@ -118,28 +144,15 @@ namespace PRPR.BooruViewer.Controls
                     _client = YandeClient.CreateHttpClient();
                 }
 
-                var buffer = await _client.GetBufferAsync(new Uri(url));
+                // Every step on the UI thread waits for it, and while the list spins it is late all the time
+                var offThread = PRPR.Common.Diagnostics.ThumbnailOffThread;
+                var uri = new Uri(url);
+                var buffer = offThread ? await Task.Run(() => DownloadAsync(uri)) : await DownloadAsync(uri);
                 if (double.IsPositiveInfinity(GetDistance(distance)))
                 {
                     return null;
                 }
-                using (var stream = new InMemoryRandomAccessStream())
-                {
-                    await stream.WriteAsync(buffer);
-                    stream.Seek(0);
-                    var decoder = await BitmapDecoder.CreateAsync(stream);
-                    var transform = new BitmapTransform();
-                    if (decodeHeight > 0 && decodeHeight < decoder.PixelHeight)
-                    {
-                        var scale = (double)decodeHeight / decoder.PixelHeight;
-                        transform.ScaledHeight = (uint)decodeHeight;
-                        transform.ScaledWidth = (uint)Math.Max(1, Math.Round(decoder.PixelWidth * scale));
-                        transform.InterpolationMode = BitmapInterpolationMode.Fant;
-                    }
-                    bitmap = await decoder.GetSoftwareBitmapAsync(
-                        BitmapPixelFormat.Bgra8, BitmapAlphaMode.Premultiplied, transform,
-                        ExifOrientationMode.IgnoreExifOrientation, ColorManagementMode.DoNotColorManage);
-                }
+                bitmap = offThread ? await Task.Run(() => DecodeAsync(buffer, decodeHeight)) : await DecodeAsync(buffer, decodeHeight);
             }
             finally
             {

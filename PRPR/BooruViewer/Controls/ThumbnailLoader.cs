@@ -58,6 +58,7 @@ namespace PRPR.BooruViewer.Controls
             {
                 // A recycled container gets a new post: never show the previous post's picture
                 image.Source = null;
+                HidePreview(image);
                 image.SetValue(LoadKeyProperty, null);
                 image.SetValue(LoadedHeightProperty, 0);
                 if (PRPR.Common.Diagnostics.Original("loader"))
@@ -196,6 +197,11 @@ namespace PRPR.BooruViewer.Controls
                     return;
                 }
 
+                if (image.Source == null)
+                {
+                    ShowPreview(image, post, url);
+                }
+
                 var source = await PinnedImage.LoadAsync(url, decodeHeight,
                     PRPR.Common.Diagnostics.ThumbnailQueueAll ? (Func<double>)null : () => GetDistance(image, post, key));
                 if (source == null)
@@ -212,6 +218,7 @@ namespace PRPR.BooruViewer.Controls
                     image.Source = source;
                     image.SetValue(LoadedHeightProperty, height);
                     image.Opacity = 1;
+                    HidePreviewLater(image, key);
                 }
             }
             catch (Exception ex)
@@ -221,6 +228,39 @@ namespace PRPR.BooruViewer.Controls
                 {
                     ShowFullSize(image);
                 }
+            }
+        }
+
+        // The small preview behind the picture until that is there: XAML loads it away from the UI thread
+        // and it is a few KB, so cells spinning past are not empty (diag.txt thumbfirst=off)
+        private static void ShowPreview(Image image, Post post, string url)
+        {
+            if (PRPR.Common.Diagnostics.ThumbnailPreviewFirst && image.Parent is Border border &&
+                !string.IsNullOrEmpty(post.PreviewUrl) && post.PreviewUrl != url)
+            {
+                border.Background = new ImageBrush()
+                {
+                    ImageSource = new BitmapImage(new Uri(post.PreviewUrl)),
+                    Stretch = Stretch.UniformToFill
+                };
+            }
+        }
+
+        private static void HidePreview(Image image)
+        {
+            if (image.Parent is Border border && border.Background != null)
+            {
+                border.Background = null;
+            }
+        }
+
+        // Not at once, or the cell could be empty for a frame before the picture on top is drawn
+        private static async void HidePreviewLater(Image image, string key)
+        {
+            await System.Threading.Tasks.Task.Delay(300);
+            if ((image.GetValue(LoadKeyProperty) as string) == key && image.Source != null)
+            {
+                HidePreview(image);
             }
         }
 
