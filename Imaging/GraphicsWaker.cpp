@@ -3,7 +3,7 @@
 
 #include <atomic>
 #include <d3d11.h>
-#include <dxgi.h>
+#include <dxgi1_2.h>
 #include <wrl/client.h>
 
 #pragma comment(lib, "d3d11.lib")
@@ -27,10 +27,12 @@ namespace
 	std::atomic<ULONGLONG> _until(0);
 	std::atomic<bool> _running(false);
 	std::atomic<bool> _failed(false);
+	std::atomic<bool> _fullSpeed(false);
 
 	// Only the one running work item uses these
 	ComPtr<ID3D11Device> _device;
 	ComPtr<ID3D11DeviceContext> _context;
+	ComPtr<IDXGIDevice2> _signaller;
 	ComPtr<ID3D11Texture2D> _first;
 	ComPtr<ID3D11Texture2D> _second;
 	ComPtr<ID3D11Texture2D> _readable;
@@ -40,6 +42,7 @@ namespace
 		_first.Reset();
 		_second.Reset();
 		_readable.Reset();
+		_signaller.Reset();
 		_context.Reset();
 		_device.Reset();
 	}
@@ -60,6 +63,7 @@ namespace
 		{
 			dxgi->SetGPUThreadPriority(-7);
 		}
+		_device.As(&_signaller);
 
 		D3D11_TEXTURE2D_DESC desc = {};
 		desc.Width = Width;
@@ -98,13 +102,37 @@ namespace
 		}
 	}
 
-	bool RunLot(HANDLE timer)
+	// The card says when it is done. Asking it every so often, as below, leaves it idle for long enough
+	// between lots to drop its clocks; waiting inside Map keeps them up but takes 40% of a processor core.
+	bool WaitForSignal(HANDLE done)
+	{
+		if (FAILED(_signaller->EnqueueSetEvent(done)))
+		{
+			return false;
+		}
+		_context->Flush();
+		while (WaitForSingleObjectEx(done, 500, FALSE) == WAIT_TIMEOUT)
+		{
+			if (FAILED(_device->GetDeviceRemovedReason()))
+			{
+				return false;
+			}
+		}
+		return SUCCEEDED(_device->GetDeviceRemovedReason());
+	}
+
+	bool RunLot(HANDLE timer, HANDLE done)
 	{
 		for (int i = 0; i < CopiesPerLot; i += 2)
 		{
 			_context->CopyResource(_second.Get(), _first.Get());
 			_context->CopyResource(_first.Get(), _second.Get());
 		}
+		if (_fullSpeed && done != nullptr && _signaller)
+		{
+			return WaitForSignal(done);
+		}
+
 		D3D11_BOX box = { 0, 0, 0, 1, 1, 1 };
 		_context->CopySubresourceRegion(_readable.Get(), 0, 0, 0, 0, _first.Get(), 0, &box);
 		_context->Flush();
@@ -130,11 +158,12 @@ namespace
 	void Run()
 	{
 		auto timer = CreateWaitableTimerExW(nullptr, nullptr, CREATE_WAITABLE_TIMER_HIGH_RESOLUTION, TIMER_ALL_ACCESS);
+		auto done = CreateEventExW(nullptr, nullptr, 0, EVENT_ALL_ACCESS);
 		do
 		{
 			while (GetTickCount64() < _until)
 			{
-				if (!Create() || !RunLot(timer))
+				if (!Create() || !RunLot(timer, done))
 				{
 					// No card, or it was reset or removed: do without from here on
 					Release();
@@ -150,15 +179,20 @@ namespace
 		{
 			CloseHandle(timer);
 		}
+		if (done != nullptr)
+		{
+			CloseHandle(done);
+		}
 	}
 }
 
-void GraphicsWaker::KeepAwake(int milliseconds)
+void GraphicsWaker::KeepAwake(int milliseconds, bool fullSpeed)
 {
 	if (_failed || milliseconds <= 0)
 	{
 		return;
 	}
+	_fullSpeed = fullSpeed;
 	_until = GetTickCount64() + milliseconds;
 	if (!_running.exchange(true))
 	{

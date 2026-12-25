@@ -46,7 +46,7 @@ namespace PRPR.Common
                 // Not on battery
                 if (PowerManager.PowerSupplyStatus != PowerSupplyStatus.NotPresent)
                 {
-                    Imaging.GraphicsWaker.KeepAwake(HoldMilliseconds);
+                    Imaging.GraphicsWaker.KeepAwake(HoldMilliseconds, Diagnostics.WakeFullSpeed);
                 }
             }
             catch (Exception ex)

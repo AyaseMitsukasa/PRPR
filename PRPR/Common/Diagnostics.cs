@@ -108,6 +108,9 @@ namespace PRPR.Common
 
         public static bool WakeGraphics => Get("wake", "on") != "off";
 
+        /// <summary>wake=full: the graphics card at its highest clocks instead of about halfway.</summary>
+        public static bool WakeFullSpeed => Get("wake", "on") == "full";
+
         public static bool LeakFix => Get("leakfix", "on") != "off";
 
         #region Event log
@@ -280,7 +283,7 @@ namespace PRPR.Common
 
             if (_logFrames)
             {
-                PendingLines.Add($"# {DateTime.Now:yyyy-MM-dd HH:mm:ss} thumb={ThumbnailSource} keep={Get("keep", "off")} leakfix={Get("leakfix", "on")}");
+                PendingLines.Add($"# {DateTime.Now:yyyy-MM-dd HH:mm:ss} thumb={ThumbnailSource} keep={Get("keep", "off")} leakfix={Get("leakfix", "on")} wake={Get("wake", "on")}");
             }
             if (EventLogOn)
             {

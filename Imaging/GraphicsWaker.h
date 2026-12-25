@@ -11,6 +11,7 @@ namespace Imaging
 
 	public:
 		/// Returns at once. Awake for this long after the last call; nothing runs after that.
-		static void KeepAwake(int milliseconds);
+		/// Full speed keeps the card at its highest clocks instead of about halfway, for more power.
+		static void KeepAwake(int milliseconds, bool fullSpeed);
 	};
 }
