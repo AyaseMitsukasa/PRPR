@@ -9,10 +9,12 @@
   <ItemGroup>
     <ClCompile Include="pch.cpp" />
     <ClCompile Include="AnimeFaceDetector.cpp" />
+    <ClCompile Include="GraphicsWaker.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="pch.h" />
     <ClInclude Include="AnimeFaceDetector.h" />
+    <ClInclude Include="GraphicsWaker.h" />
   </ItemGroup>
   <ItemGroup>
     <None Include="packages.config" />

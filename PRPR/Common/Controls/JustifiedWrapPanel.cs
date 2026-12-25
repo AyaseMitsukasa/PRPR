@@ -382,6 +382,7 @@ namespace PRPR.Common.Controls
                     ParentScrollViewer.ViewChanging -= ParentScrollViewer_ViewChanging;
                     ParentScrollViewer.SizeChanged -= ParentScrollViewer_SizeChanged;
                     DetachSmoothWheel(ParentScrollViewer);
+                    GraphicsWake.Detach(ParentScrollViewer);
 
 
                 }
@@ -391,6 +392,7 @@ namespace PRPR.Common.Controls
                     ParentScrollViewer.ViewChanging += ParentScrollViewer_ViewChanging;
                     ParentScrollViewer.SizeChanged += ParentScrollViewer_SizeChanged;
                     AttachSmoothWheel(ParentScrollViewer);
+                    GraphicsWake.Attach(ParentScrollViewer);
                 }
             }
         }

@@ -220,6 +220,7 @@
   <ItemGroup>
     <ClInclude Include="pch.h" />
     <ClInclude Include="AnimeFaceDetector.h" />
+    <ClInclude Include="GraphicsWaker.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="pch.cpp">
@@ -231,6 +232,7 @@
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Create</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="AnimeFaceDetector.cpp" />
+    <ClCompile Include="GraphicsWaker.cpp" />
   </ItemGroup>
   <ItemGroup>
     <None Include="packages.config">

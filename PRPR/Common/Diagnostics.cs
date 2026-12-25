@@ -45,6 +45,7 @@ namespace PRPR.Common
     ///   thumbqueue=near|all       load the nearest cells first and skip those scrolled past, or all of them in order (default near)
     ///   thumbload=4|8|0           how many list thumbnails load at once; 0 = no limit (default 4)
     ///   thumbfirst=preview|off    show the small preview in a cell until its sample is there (default preview)
+    ///   wake=on|off               keep the graphics card awake while the pointer is used over a list (default on)
     ///   wheel=native|smooth       ScrollViewer's own wheel animation, or ours (default native; ours is kept for comparison)
     /// </summary>
     public static class Diagnostics
@@ -104,6 +105,8 @@ namespace PRPR.Common
             : 4;
 
         public static bool ThumbnailPreviewFirst => Get("thumbfirst", "preview") != "off";
+
+        public static bool WakeGraphics => Get("wake", "on") != "off";
 
         public static bool LeakFix => Get("leakfix", "on") != "off";
 

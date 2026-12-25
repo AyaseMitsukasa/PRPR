@@ -207,6 +207,7 @@
     <Compile Include="Common\Converters\ZeroCountToVisibliltyConverter.cs" />
     <Compile Include="Common\Extensions\ScrollViewerOverflow.cs" />
     <Compile Include="Common\Diagnostics.cs" />
+    <Compile Include="Common\GraphicsWake.cs" />
     <Compile Include="Common\Localized.cs" />
     <Compile Include="Common\BackInterceptor.cs" />
     <Compile Include="BooruViewer\Controls\ThumbnailLoader.cs" />
