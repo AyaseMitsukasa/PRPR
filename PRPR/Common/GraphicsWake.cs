@@ -6,14 +6,15 @@ using Windows.UI.Xaml.Input;
 namespace PRPR.Common
 {
     /// <summary>
-    /// Wakes the graphics card while the pointer is used over a list. When it is still in its power-saving
+    /// Wakes the graphics card when a list appears and while the pointer is used over it. When it is still in its power-saving
     /// state as the wheel turns, the first frames come late and the list goes on scrolling in leaps for many
     /// seconds. Tested with lazy=off: none of 16 rounds did with the card awake, 9 of 16 without (diag.txt wake=off).
     /// </summary>
     public static class GraphicsWake
     {
-        // Long enough to rest between two turns of the wheel; the card stays up some seconds more by itself
-        private const int HoldMilliseconds = 3000;
+        // Waking only as the pointer moves is too late: it takes up to a second, and it is the first second
+        // of a scroll that counts. So stay awake long enough to look at the pictures and scroll on.
+        private const int HoldMilliseconds = 15000;
 
         private static bool _failed;
         private static readonly PointerEventHandler PointerUsed = (s, e) => Touch();
@@ -24,7 +25,6 @@ namespace PRPR.Common
             {
                 return;
             }
-            // Moving comes before turning the wheel nearly always, and waking takes about 0.3 s
             list.AddHandler(UIElement.PointerMovedEvent, PointerUsed, true);
             list.AddHandler(UIElement.PointerWheelChangedEvent, PointerUsed, true);
         }

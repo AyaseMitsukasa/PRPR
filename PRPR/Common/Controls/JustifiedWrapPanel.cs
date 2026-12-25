@@ -95,6 +95,7 @@ namespace PRPR.Common.Controls
             var p = (d as JustifiedWrapPanel);
             PRPR.Common.Diagnostics.Phase("panel items source changed");
             p._noProgressSource = null;
+            GraphicsWake.Touch();
             p.InvalidateLayoutCache();
 
 
@@ -762,6 +763,9 @@ namespace PRPR.Common.Controls
 
 
             this.KeyDown += JustifiedWrapPanel_KeyDown;
+
+            // Also when coming back from a picture
+            this.Loaded += (s, e) => GraphicsWake.Touch();
         }
 
     }
