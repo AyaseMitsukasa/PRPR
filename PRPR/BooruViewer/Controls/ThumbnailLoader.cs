@@ -216,6 +216,7 @@ namespace PRPR.BooruViewer.Controls
                 if (GetPost(image) == post && (image.GetValue(LoadKeyProperty) as string) == key)
                 {
                     image.Source = source;
+                    Log("sharp " + post.Id);
                     image.SetValue(LoadedHeightProperty, height);
                     image.Opacity = 1;
                     HidePreviewLater(image, key);
@@ -240,7 +241,7 @@ namespace PRPR.BooruViewer.Controls
             {
                 border.Background = new ImageBrush()
                 {
-                    ImageSource = new BitmapImage(new Uri(post.PreviewUrl)),
+                    ImageSource = PreviewAhead.Take(post.PreviewUrl) ?? new BitmapImage(new Uri(post.PreviewUrl)),
                     Stretch = Stretch.UniformToFill
                 };
             }

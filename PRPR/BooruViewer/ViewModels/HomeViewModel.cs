@@ -67,6 +67,7 @@ namespace PRPR.BooruViewer.ViewModels
                 if (_searchPosts != value)
                 {
                     _searchPosts = value;
+                    PRPR.BooruViewer.Controls.PreviewAhead.Follow(value);
                     NotifyPropertyChanged(nameof(SearchPosts));
                 }
             }

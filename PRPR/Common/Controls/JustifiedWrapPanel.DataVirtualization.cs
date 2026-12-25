@@ -10,7 +10,7 @@ namespace PRPR.Common.Controls
 {
     public partial class JustifiedWrapPanel
     {
-        const double LoadMoreTriggerViewportMultiplier = 3.0;
+        static readonly double LoadMoreTriggerViewportMultiplier = PRPR.Common.Diagnostics.PreviewsAhead ? 12.0 : 3.0;
         const uint MinimumPrefetchItemCount = 20;
 
         bool loading = false;

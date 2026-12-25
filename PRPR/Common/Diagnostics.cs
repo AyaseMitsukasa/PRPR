@@ -111,6 +111,9 @@ namespace PRPR.Common
         /// <summary>wake=full: the graphics card at its highest clocks instead of about halfway.</summary>
         public static bool WakeFullSpeed => Get("wake", "on") == "full";
 
+        /// <summary>ahead=on: more of the list, and the small previews of all of it, before they are scrolled to.</summary>
+        public static bool PreviewsAhead => Get("ahead", "off") == "on";
+
         public static bool LeakFix => Get("leakfix", "on") != "off";
 
         #region Event log
