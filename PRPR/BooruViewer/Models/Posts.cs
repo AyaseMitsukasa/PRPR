@@ -100,8 +100,8 @@ namespace PRPR.BooruViewer.Models
 
         // Now and then the site takes requests but answers none for four or five seconds. What was asked in that time is
         // answered 1, 3 or 7 seconds late, while a request made just after it is answered at once. So as long as there is
-        // no sign of an answer, ask again each second and take the first that comes.
-        private const int MaxTries = 6;
+        // no sign of an answer, ask again every two seconds and take the first that comes (each second is no quicker).
+        private const int MaxTries = 3;
 
         private static async Task<string> GetStringAskingAgainAsync(HttpClient httpClient, Uri uri)
         {
@@ -113,7 +113,7 @@ namespace PRPR.BooruViewer.Models
                 while (true)
                 {
                     var any = new List<Task>(tries);
-                    var pause = asked < MaxTries ? Task.Delay(1000) : null;
+                    var pause = asked < MaxTries ? Task.Delay(2000) : null;
                     if (pause != null)
                     {
                         any.Add(pause);
