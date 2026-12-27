@@ -5,6 +5,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Net;
 using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 using Windows.Foundation;
 using Windows.Security.Cryptography;
@@ -132,13 +133,21 @@ namespace PRPR.BooruViewer.Services
         }
 
         /// <summary>Returns as soon as the site starts to answer; the content is still to be read.</summary>
-        public static async Task<HttpResponseMessage> GetHeadersAsync(HttpClient httpClient, Uri originalUri)
+        public static async Task<HttpResponseMessage> GetHeadersAsync(HttpClient httpClient, Uri originalUri, CancellationToken cancellation)
         {
             var message = new HttpRequestMessage(HttpMethod.Get, RewriteUri(originalUri));
             ApplyHostHeader(message, originalUri);
-            var response = await httpClient.SendRequestAsync(message, HttpCompletionOption.ResponseHeadersRead);
-            response.EnsureSuccessStatusCode();
-            return response;
+            var response = await httpClient.SendRequestAsync(message, HttpCompletionOption.ResponseHeadersRead).AsTask(cancellation);
+            try
+            {
+                return response.EnsureSuccessStatusCode();
+            }
+            catch
+            {
+                // Unread, it would hold on to one of the few connections to the site
+                response.Dispose();
+                throw;
+            }
         }
 
         public static HttpClient CreateHttpClient()

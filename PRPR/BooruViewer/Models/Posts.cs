@@ -105,37 +105,52 @@ namespace PRPR.BooruViewer.Models
 
         private static async Task<string> GetStringAskingAgainAsync(HttpClient httpClient, Uri uri)
         {
-            var tries = new List<Task<HttpResponseMessage>> { YandeClient.GetHeadersAsync(httpClient, uri) };
+            var cancellation = new CancellationTokenSource();
+            var tries = new List<Task<HttpResponseMessage>> { YandeClient.GetHeadersAsync(httpClient, uri, cancellation.Token) };
             var asked = 1;
-            while (true)
+            try
             {
-                var any = new List<Task>(tries);
-                var pause = asked < MaxTries ? Task.Delay(1000) : null;
-                if (pause != null)
+                while (true)
                 {
-                    any.Add(pause);
-                }
+                    var any = new List<Task>(tries);
+                    var pause = asked < MaxTries ? Task.Delay(1000) : null;
+                    if (pause != null)
+                    {
+                        any.Add(pause);
+                    }
 
-                var first = await Task.WhenAny(any);
-                if (first == pause)
-                {
-                    PRPR.Common.Diagnostics.Event($"list asked again {asked}");
-                    tries.Add(YandeClient.GetHeadersAsync(httpClient, uri));
-                    asked++;
-                    continue;
-                }
+                    var first = await Task.WhenAny(any);
+                    if (first == pause)
+                    {
+                        PRPR.Common.Diagnostics.Event($"list asked again {asked}");
+                        tries.Add(YandeClient.GetHeadersAsync(httpClient, uri, cancellation.Token));
+                        asked++;
+                        continue;
+                    }
 
-                var answered = (Task<HttpResponseMessage>)first;
-                if (answered.Status != TaskStatus.RanToCompletion && tries.Count > 1)
-                {
-                    // One of the others may still get through
+                    var answered = (Task<HttpResponseMessage>)first;
+                    if (answered.Status != TaskStatus.RanToCompletion && tries.Count > 1)
+                    {
+                        // One of the others may still get through
+                        tries.Remove(answered);
+                        continue;
+                    }
                     tries.Remove(answered);
-                    continue;
+                    using (var response = await answered)
+                    {
+                        return await response.Content.ReadAsStringAsync();
+                    }
                 }
-                using (var response = await answered)
+            }
+            finally
+            {
+                // Let go of the others, also those answered in the meantime: each holds on to one of the few connections
+                // to the site, and once those are all taken nothing gets through any more
+                foreach (var other in tries)
                 {
-                    return await response.Content.ReadAsStringAsync();
+                    var ignored = other.ContinueWith(t => t.Result.Dispose(), TaskContinuationOptions.OnlyOnRanToCompletion);
                 }
+                cancellation.Cancel();
             }
         }
 
