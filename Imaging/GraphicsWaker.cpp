@@ -4,9 +4,11 @@
 #include <atomic>
 #include <d3d11.h>
 #include <dxgi1_2.h>
+#include <string>
 #include <wrl/client.h>
 
 #pragma comment(lib, "d3d11.lib")
+#pragma comment(lib, "dxgi.lib")
 
 #ifndef CREATE_WAITABLE_TIMER_HIGH_RESOLUTION
 #define CREATE_WAITABLE_TIMER_HIGH_RESOLUTION 0x00000002
@@ -28,6 +30,11 @@ namespace
 	std::atomic<bool> _running(false);
 	std::atomic<bool> _failed(false);
 	std::atomic<bool> _fullSpeed(false);
+
+	// For the event log only
+	std::atomic<int> _lots(0);
+	std::atomic<int> _lotMicroseconds(0);
+	std::atomic<int> _longestLot(0);
 
 	// Only the one running work item uses these
 	ComPtr<ID3D11Device> _device;
@@ -155,6 +162,23 @@ namespace
 		}
 	}
 
+	bool RunTimedLot(HANDLE timer, HANDLE done)
+	{
+		LARGE_INTEGER frequency, start, end;
+		QueryPerformanceFrequency(&frequency);
+		QueryPerformanceCounter(&start);
+		auto result = RunLot(timer, done);
+		QueryPerformanceCounter(&end);
+		auto took = static_cast<int>((end.QuadPart - start.QuadPart) * 1000000 / frequency.QuadPart);
+		_lots++;
+		_lotMicroseconds += took;
+		if (took > _longestLot)
+		{
+			_longestLot = took;
+		}
+		return result;
+	}
+
 	void Run()
 	{
 		auto timer = CreateWaitableTimerExW(nullptr, nullptr, CREATE_WAITABLE_TIMER_HIGH_RESOLUTION, TIMER_ALL_ACCESS);
@@ -163,7 +187,7 @@ namespace
 		{
 			while (GetTickCount64() < _until)
 			{
-				if (!Create() || !RunLot(timer, done))
+				if (!Create() || !RunTimedLot(timer, done))
 				{
 					// No card, or it was reset or removed: do without from here on
 					Release();
@@ -206,4 +230,44 @@ void GraphicsWaker::KeepAwake(int milliseconds, bool fullSpeed)
 			_running = false;
 		}
 	}
+}
+
+Platform::String^ GraphicsWaker::TakeStatus()
+{
+	auto lots = _lots.exchange(0);
+	auto total = _lotMicroseconds.exchange(0);
+	auto longest = _longestLot.exchange(0);
+	wchar_t text[96];
+	swprintf_s(text, L"%s lots=%d lot=%.1fms longest=%.1fms", _failed ? L"failed" : _running ? L"on" : L"off",
+		lots, lots > 0 ? total / 1000.0 / lots : 0.0, longest / 1000.0);
+	return ref new Platform::String(text);
+}
+
+Platform::String^ GraphicsWaker::Screens()
+{
+	std::wstring text;
+	ComPtr<IDXGIFactory1> factory;
+	if (SUCCEEDED(CreateDXGIFactory1(IID_PPV_ARGS(&factory))))
+	{
+		ComPtr<IDXGIAdapter1> adapter;
+		for (UINT a = 0; factory->EnumAdapters1(a, &adapter) == S_OK; a++)
+		{
+			ComPtr<IDXGIOutput> output;
+			for (UINT o = 0; adapter->EnumOutputs(o, &output) == S_OK; o++)
+			{
+				DXGI_OUTPUT_DESC desc;
+				if (SUCCEEDED(output->GetDesc(&desc)) && desc.AttachedToDesktop)
+				{
+					auto r = desc.DesktopCoordinates;
+					wchar_t one[64];
+					swprintf_s(one, L" %d,%d %dx%d", static_cast<int>(r.left), static_cast<int>(r.top),
+						static_cast<int>(r.right - r.left), static_cast<int>(r.bottom - r.top));
+					text += one;
+				}
+				output.Reset();
+			}
+			adapter.Reset();
+		}
+	}
+	return ref new Platform::String(text.c_str());
 }

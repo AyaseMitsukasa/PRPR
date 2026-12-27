@@ -343,11 +343,50 @@ namespace PRPR.Common
                 if (EventLogOn)
                 {
                     Event($"sec ui={_frames} slow={_slowFrames} worst={_worstMs:0} mem={memoryMb} gc0={GC.CollectionCount(0)} gc2={GC.CollectionCount(2)}");
+                    LogGraphics();
                 }
                 _secondStartMs = now;
                 _frames = 0;
                 _slowFrames = 0;
                 _worstMs = 0;
+            }
+        }
+
+        private static string _screens;
+        private static int _screenChecks;
+
+        // Whether the graphics card is being kept awake and how fast it is, each second; and every few seconds, when
+        // they changed, the screens that are on and where the window is.
+        private static void LogGraphics()
+        {
+            try
+            {
+                Event("wake " + Imaging.GraphicsWaker.TakeStatus());
+                if (_screenChecks++ % 5 == 0)
+                {
+                    var window = Window.Current.Bounds;
+                    var place = $" window {window.X:0},{window.Y:0} {window.Width:0}x{window.Height:0}";
+                    Task.Run(() =>
+                    {
+                        try
+                        {
+                            var screens = "screens" + Imaging.GraphicsWaker.Screens() + place;
+                            if (screens != _screens)
+                            {
+                                _screens = screens;
+                                Event(screens);
+                            }
+                        }
+                        catch
+                        {
+                            // Diagnostics must never break the app
+                        }
+                    });
+                }
+            }
+            catch
+            {
+                // Diagnostics must never break the app
             }
         }
 
