@@ -131,6 +131,16 @@ namespace PRPR.BooruViewer.Services
             return await resp.Content.ReadAsStringAsync();
         }
 
+        /// <summary>Returns as soon as the site starts to answer; the content is still to be read.</summary>
+        public static async Task<HttpResponseMessage> GetHeadersAsync(HttpClient httpClient, Uri originalUri)
+        {
+            var message = new HttpRequestMessage(HttpMethod.Get, RewriteUri(originalUri));
+            ApplyHostHeader(message, originalUri);
+            var response = await httpClient.SendRequestAsync(message, HttpCompletionOption.ResponseHeadersRead);
+            response.EnsureSuccessStatusCode();
+            return response;
+        }
+
         public static HttpClient CreateHttpClient()
         {
             try

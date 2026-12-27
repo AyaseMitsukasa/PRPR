@@ -90,11 +90,52 @@ namespace PRPR.BooruViewer.Models
                 var fullUri = BuildPageUri(normalizedUri, page);
 
                 // 发送 GET 请求并获取 XML 内容
-                var xml = await YandeClient.GetStringAsync(httpClient, new Uri(fullUri));
+                var xml = await GetStringAskingAgainAsync(httpClient, new Uri(fullUri));
                 var p = Posts.ReadFromXml(xml);
                 p.Uri = normalizedUri;
                 p.NextPage = page + 1;
                 return p;
+            }
+        }
+
+        // Now and then the site takes requests but answers none for four or five seconds. What was asked in that time is
+        // answered 1, 3 or 7 seconds late, while a request made just after it is answered at once. So as long as there is
+        // no sign of an answer, ask again each second and take the first that comes.
+        private const int MaxTries = 6;
+
+        private static async Task<string> GetStringAskingAgainAsync(HttpClient httpClient, Uri uri)
+        {
+            var tries = new List<Task<HttpResponseMessage>> { YandeClient.GetHeadersAsync(httpClient, uri) };
+            var asked = 1;
+            while (true)
+            {
+                var any = new List<Task>(tries);
+                var pause = asked < MaxTries ? Task.Delay(1000) : null;
+                if (pause != null)
+                {
+                    any.Add(pause);
+                }
+
+                var first = await Task.WhenAny(any);
+                if (first == pause)
+                {
+                    PRPR.Common.Diagnostics.Event($"list asked again {asked}");
+                    tries.Add(YandeClient.GetHeadersAsync(httpClient, uri));
+                    asked++;
+                    continue;
+                }
+
+                var answered = (Task<HttpResponseMessage>)first;
+                if (answered.Status != TaskStatus.RanToCompletion && tries.Count > 1)
+                {
+                    // One of the others may still get through
+                    tries.Remove(answered);
+                    continue;
+                }
+                using (var response = await answered)
+                {
+                    return await response.Content.ReadAsStringAsync();
+                }
             }
         }
 
