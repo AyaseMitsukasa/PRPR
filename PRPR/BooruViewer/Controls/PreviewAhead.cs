@@ -13,7 +13,7 @@ using Windows.Web.Http;
 namespace PRPR.BooruViewer.Controls
 {
     /// <summary>
-    /// diag.txt ahead=on: downloads the small previews (some 17 KB each) of the posts further down the
+    /// Downloads the small previews (some 17 KB each) of the posts further down the
     /// list before their cells exist, so that the first fast spin down a new list has something to show.
     /// Everything here runs on the UI thread, so none of it needs a lock.
     /// </summary>
